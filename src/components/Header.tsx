@@ -6,8 +6,8 @@ import TranslateHint from './TranslateHint';
 import { getSiteSettings } from '../services/settingsService';
 
 interface HeaderProps {
-  activeTab: 'home' | 'about' | 'products' | 'origin' | 'packets';
-  setActiveTab: (tab: 'home' | 'about' | 'products' | 'origin' | 'packets') => void;
+  activeTab: 'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting';
+  setActiveTab: (tab: 'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting') => void;
   onOpenQuoteModal: (grade?: string) => void;
   cartCount?: number;
   onOpenCart?: () => void;
@@ -54,7 +54,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const handleNavClick = (tab: 'home' | 'about' | 'products' | 'origin' | 'packets', hash?: string) => {
+  const handleNavClick = (tab: 'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting', hash?: string) => {
     setActiveTab(tab);
     setMobileOpen(false);
     if (hash) {
@@ -69,6 +69,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
 
   const NAV_LINKS = [
     { label: 'Home',        tab: 'home'     as const, hash: undefined },
+    { label: 'Gift Hampers', tab: 'gifting'  as const, hash: undefined },
     { label: 'Bulk Export', tab: 'products' as const, hash: undefined },
     { label: 'Shop',        tab: 'packets'  as const, hash: undefined },
     { label: 'Our Origin',  tab: 'origin'   as const, hash: undefined },
@@ -76,7 +77,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
     { label: 'Contact',     tab: 'home'     as const, hash: '#contact' },
   ];
 
-  const isLinkActive = (tab: 'home' | 'about' | 'products' | 'origin' | 'packets', hash?: string) => {
+  const isLinkActive = (tab: 'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting', hash?: string) => {
     if (hash) return false;
     return activeTab === tab;
   };

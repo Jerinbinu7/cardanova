@@ -30,7 +30,7 @@ import WhatsAppButton from './components/WhatsAppButton';
 import QuoteModal from './components/QuoteModal';
 import CartDrawer from './components/CartDrawer';
 import UpiCheckoutModal from './components/UpiCheckoutModal';
-import { DomesticOrderItem, WeightOption } from './types/domestic';
+import { DomesticOrderItem, WeightOption, CustomGiftLabel } from './types/domestic';
 import {
   getCartItems,
   addToCart,
@@ -46,6 +46,7 @@ const AboutPage     = lazy(() => import('./components/AboutPage'));
 const OriginPage    = lazy(() => import('./components/OriginPage'));
 const ProductsPage  = lazy(() => import('./components/ProductsPage'));
 const DomesticStore = lazy(() => import('./components/DomesticStore'));
+const GiftHamperPage = lazy(() => import('./components/GiftHamperPage'));
 
 // Admin Routes — lazy-loaded so public visitors never download admin JS
 const AdminPortal         = lazy(() => import('./admin/AdminPortal'));
@@ -108,6 +109,16 @@ const PAGE_SEO = {
       'Idukki cardamom origin, cardamom farming Kerala, flue cured cardamom, cardamom supply chain, farm to freight spice, Cardanova origin story, cardamom export process',
     schema: buildSchemaGraph(organizationSchema, originBreadcrumbSchema),
   },
+  gifting: {
+    title: 'Luxury 4-in-1 Kerala Spice Gift Hamper with Custom Sleeve | Cardanova Spices',
+    description:
+      'Order artisanal 4-in-1 spice gift hampers directly from Kerala. Premium green cardamom, Ceylon cinnamon, black pepper, and whole cloves in clear presentation boxes with custom personalized gift sleeves.',
+    canonical: `${SITE_URL}/#gifting`,
+    ogImage: '/images/cardanova-gift-hamper-4spices.jpg',
+    keywords:
+      'spice gift hamper, Kerala spice gift box, corporate spice gifting, Diwali spice box, custom spice hamper, Cardanova gifting',
+    schema: buildSchemaGraph(organizationSchema, productsListSchema),
+  },
 } as const;
 
 function PageLoader() {
@@ -165,7 +176,7 @@ function PageLoader() {
 
 export default function App() {
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'home' | 'about' | 'products' | 'origin' | 'packets' | 'admin'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting' | 'admin'>('home');
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState<string>('8.5 mm Extra Bold');
   const [selectedCountry, setSelectedCountry] = useState<string>('');
@@ -270,12 +281,12 @@ export default function App() {
     setIsUpiCheckoutOpen(true);
   };
 
-  const handleUpdateQuantity = (productId: string, weight: WeightOption, delta: number) => {
-    updateCartQuantity(productId, weight, delta);
+  const handleUpdateQuantity = (productId: string, weight: WeightOption, delta: number, customLabel?: CustomGiftLabel) => {
+    updateCartQuantity(productId, weight, delta, customLabel);
   };
 
-  const handleRemoveItem = (productId: string, weight: WeightOption) => {
-    removeFromCart(productId, weight);
+  const handleRemoveItem = (productId: string, weight: WeightOption, customLabel?: CustomGiftLabel) => {
+    removeFromCart(productId, weight, customLabel);
   };
 
   const handleOrderSuccess = () => {
@@ -371,6 +382,7 @@ export default function App() {
               <HeroSlideshow
                 onOpenQuoteModal={handleOpenQuoteModal}
                 onNavigateToProducts={handleNavigateToProducts}
+                onNavigateToGifting={() => handleSelectTab('gifting')}
               />
               <DomesticIndianSection
                 onOpenQuoteModal={handleOpenQuoteModal}
@@ -403,6 +415,23 @@ export default function App() {
               </div>
             }
           >
+            {activeTab === 'gifting' && (
+              <motion.div
+                key="gifting"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <GiftHamperPage
+                  onAddToCart={handleAddToCart}
+                  onBuyNow={handleBuyNow}
+                  onOpenQuoteModal={handleOpenQuoteModal}
+                  onNavigateToShop={() => handleSelectTab('packets')}
+                />
+              </motion.div>
+            )}
+
             {activeTab === 'about' && (
               <motion.div
                 key="about"

@@ -8,6 +8,7 @@ import { getGalleryItems } from '../services/galleryService';
 interface HeroProps {
   onOpenQuoteModal: (grade?: string) => void;
   onNavigateToProducts: () => void;
+  onNavigateToGifting?: () => void;
 }
 
 const HERO_SLIDES = [
@@ -43,7 +44,7 @@ const PARTICLES = Array.from({ length: 12 }, (_, i) => ({
   duration: 9 + i * 1.2,
 }));
 
-export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }: HeroProps) {
+export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, onNavigateToGifting }: HeroProps) {
   const [slide, setSlide] = useState(0);
   const [progress, setProgress] = useState(0);
   const [slides, setSlides] = useState(HERO_SLIDES);
@@ -246,6 +247,7 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
         className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10"
         style={{ y: contentY, opacity }}
       >
+
         {/* Headline */}
         <div className="overflow-hidden">
           <AnimatePresence mode="wait">
@@ -295,6 +297,17 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
             {primaryCtaText}
           </MagneticButton>
 
+          {/* Quick Gift Hamper Button near B2B Quote */}
+          <MagneticButton
+            as="button"
+            onClick={onNavigateToGifting}
+            cursorLabel="Gifts"
+            aria-label="Explore 4-in-1 Kerala Spice Gift Hampers"
+            className="rounded-full border border-[#C5A046] bg-[#C5A046]/15 hover:bg-[#C5A046] hover:text-[#071309] backdrop-blur-md px-6 py-3.5 sm:px-7 sm:py-4 label-caps text-[#E2BF63] transition-all cursor-pointer text-center text-xs font-semibold flex items-center justify-center gap-2 group shadow-xl"
+          >
+            <span>GIFT HAMPERS</span>
+          </MagneticButton>
+
           <MagneticButton
             as="button"
             onClick={onNavigateToProducts}
@@ -304,6 +317,7 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
           >
             {secondaryCtaText}
           </MagneticButton>
+
         </motion.div>
       </motion.div>
 

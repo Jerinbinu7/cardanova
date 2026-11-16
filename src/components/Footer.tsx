@@ -4,7 +4,7 @@ import { getContactInfo } from '../services/contactService';
 import { getSiteSettings } from '../services/settingsService';
 
 interface FooterProps {
-  setActiveTab: (tab: 'home' | 'about' | 'products' | 'origin' | 'admin') => void;
+  setActiveTab: (tab: 'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting' | 'admin') => void;
   onOpenQuoteModal: (grade?: string) => void;
 }
 
@@ -155,6 +155,7 @@ export default function Footer({ setActiveTab, onOpenQuoteModal }: FooterProps) 
               <ul className="space-y-3 text-xs text-stone-400">
                 {[
                   { label: 'Home', action: () => setActiveTab('home') },
+                  { label: 'Gift Hampers (4 Spices)', action: () => setActiveTab('gifting') },
                   { label: 'Products', action: () => setActiveTab('products') },
                   { label: 'About Us', action: () => setActiveTab('about') },
                   { label: 'Our Origin', action: () => setActiveTab('origin') },

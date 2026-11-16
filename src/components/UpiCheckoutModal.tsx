@@ -220,7 +220,13 @@ export default function UpiCheckoutModal({
 
   const openWhatsAppChat = (order: DomesticOrder, utr?: string) => {
     const itemList = order.items
-      .map((i) => `• ${i.productName} (${i.weight}) x ${i.quantity} = ₹${i.totalPriceInr}`)
+      .map((i) => {
+        let line = `• ${i.productName} (${i.weight}) x ${i.quantity} = ₹${i.totalPriceInr}`;
+        if (i.customLabel) {
+          line += `\n   ↳ [Sleeve: "${i.customLabel.occasion}"${i.customLabel.recipientName ? ` - To: ${i.customLabel.recipientName}` : ''}${i.customLabel.customMessage ? ` ("${i.customLabel.customMessage}")` : ''}]`;
+        }
+        return line;
+      })
       .join('\n');
 
     const cleanUtr = utr || order.upiReferenceUtr || '';
@@ -345,8 +351,17 @@ export default function UpiCheckoutModal({
                         <div>
                           <p className="font-medium text-[#112D15]">{item.productName}</p>
                           <p className="text-[11px] text-stone-500">
-                            {item.weight} pouch × {item.quantity}
+                            {item.weight} × {item.quantity}
                           </p>
+
+                          {item.customLabel && (
+                            <p className="text-[10px] text-[#8B712A] font-medium bg-[#FFF9ED] px-1.5 py-0.5 rounded border border-[#C5A046]/30 mt-0.5">
+                              🎁 Sleeve: {item.customLabel.occasion}{item.customLabel.recipientName ? ` • To: ${item.customLabel.recipientName}` : ''}
+                            </p>
+  
+                          )}
+
+
                         </div>
                       </div>
                       <span className="font-medium text-[#112D15]">₹{item.totalPriceInr}</span>

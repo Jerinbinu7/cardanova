@@ -67,6 +67,12 @@ export interface CustomerShippingDetails {
   notes?: string;
 }
 
+export interface CustomGiftLabel {
+  occasion: string;
+  recipientName: string;
+  customMessage?: string;
+}
+
 export interface DomesticOrderItem {
   productId: string;
   productName: string;
@@ -76,6 +82,7 @@ export interface DomesticOrderItem {
   unitPriceInr: number;
   totalPriceInr: number;
   image: string;
+  customLabel?: CustomGiftLabel;
 }
 
 export interface DomesticOrder {

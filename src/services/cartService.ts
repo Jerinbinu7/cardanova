@@ -1,6 +1,12 @@
-import { DomesticOrderItem, WeightOption } from '../types/domestic';
+import { DomesticOrderItem, WeightOption, CustomGiftLabel } from '../types/domestic';
 
 const CART_STORAGE_KEY = 'cardanova_shop_cart';
+
+function areLabelsEqual(a?: CustomGiftLabel, b?: CustomGiftLabel): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.occasion === b.occasion && a.recipientName === b.recipientName && a.customMessage === b.customMessage;
+}
 
 export function getCartItems(): DomesticOrderItem[] {
   if (typeof window === 'undefined') return [];
@@ -25,7 +31,7 @@ export function saveCartItems(items: DomesticOrderItem[]) {
 export function addToCart(item: DomesticOrderItem): DomesticOrderItem[] {
   const current = getCartItems();
   const existingIdx = current.findIndex(
-    (i) => i.productId === item.productId && i.weight === item.weight
+    (i) => i.productId === item.productId && i.weight === item.weight && areLabelsEqual(i.customLabel, item.customLabel)
   );
   let updated: DomesticOrderItem[];
   if (existingIdx > -1) {
@@ -46,12 +52,13 @@ export function addToCart(item: DomesticOrderItem): DomesticOrderItem[] {
 export function updateCartQuantity(
   productId: string,
   weight: WeightOption,
-  delta: number
+  delta: number,
+  customLabel?: CustomGiftLabel
 ): DomesticOrderItem[] {
   const current = getCartItems();
   const updated = current
     .map((item) => {
-      if (item.productId === productId && item.weight === weight) {
+      if (item.productId === productId && item.weight === weight && areLabelsEqual(item.customLabel, customLabel)) {
         const nextQty = item.quantity + delta;
         if (nextQty <= 0) return null;
         return {
@@ -67,10 +74,14 @@ export function updateCartQuantity(
   return updated;
 }
 
-export function removeFromCart(productId: string, weight: WeightOption): DomesticOrderItem[] {
+export function removeFromCart(
+  productId: string,
+  weight: WeightOption,
+  customLabel?: CustomGiftLabel
+): DomesticOrderItem[] {
   const current = getCartItems();
   const updated = current.filter(
-    (item) => !(item.productId === productId && item.weight === weight)
+    (item) => !(item.productId === productId && item.weight === weight && areLabelsEqual(item.customLabel, customLabel))
   );
   saveCartItems(updated);
   return updated;
