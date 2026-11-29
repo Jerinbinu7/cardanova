@@ -428,7 +428,13 @@ export const domesticService = {
 
       // 2. Send email notification to admin with full order details and customer's UTR
       const itemsSummary = order.items
-        .map((i) => `• ${i.productName} (${i.weight}) x ${i.quantity} = ₹${i.totalPriceInr}`)
+        .map((i) => {
+          let line = `• ${i.productName} (${i.weight}) x ${i.quantity} = ₹${i.totalPriceInr}`;
+          if (i.customLabel) {
+            line += ` [Custom Sleeve: "${i.customLabel.occasion}"${i.customLabel.recipientName ? ` - To: ${i.customLabel.recipientName}` : ''}${i.customLabel.customMessage ? ` ("${i.customLabel.customMessage}")` : ''}]`;
+          }
+          return line;
+        })
         .join('\n');
 
       sendOrderNotificationEmail({

@@ -8,6 +8,7 @@ import { getGalleryItems } from '../services/galleryService';
 interface HeroProps {
   onOpenQuoteModal: (grade?: string) => void;
   onNavigateToProducts: () => void;
+  onNavigateToGifting?: () => void;
 }
 
 const HERO_SLIDES = [
@@ -43,7 +44,7 @@ const PARTICLES = Array.from({ length: 12 }, (_, i) => ({
   duration: 9 + i * 1.2,
 }));
 
-export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }: HeroProps) {
+export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, onNavigateToGifting }: HeroProps) {
   const [slide, setSlide] = useState(0);
   const [progress, setProgress] = useState(0);
   const [slides, setSlides] = useState(HERO_SLIDES);
@@ -52,7 +53,28 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
 
   const reducedMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const SLIDE_DURATION = 6000;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const touchEndX = e.changedTouches[0].clientX;
+    const diff = touchStartXRef.current - touchEndX;
+    if (diff > 45) {
+      // Swiped left -> next slide
+      setSlide((prev) => (prev + 1) % slides.length);
+      setProgress(0);
+    } else if (diff < -45) {
+      // Swiped right -> prev slide
+      setSlide((prev) => (prev - 1 + slides.length) % slides.length);
+      setProgress(0);
+    }
+    touchStartXRef.current = null;
+  };
 
   // When Google Translate is active, freeze the hero on slide 0.
   // AnimatePresence unmount/remount cycles replace translated DOM nodes with
@@ -146,7 +168,9 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
   return (
     <section
       ref={heroRef}
-      className="relative min-h-screen w-full overflow-hidden bg-[#071309] text-[#FAF8F5] flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-20"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="relative min-h-screen w-full overflow-hidden bg-[#071309] text-[#FAF8F5] flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-20 select-none sm:select-auto"
       aria-label="Hero slideshow — Premium Cardanova Spices"
     >
       {/* ── Background Slideshow ─────────────────────────── */}
@@ -223,6 +247,7 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
         className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10"
         style={{ y: contentY, opacity }}
       >
+
         {/* Headline */}
         <div className="overflow-hidden">
           <AnimatePresence mode="wait">
@@ -272,6 +297,17 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
             {primaryCtaText}
           </MagneticButton>
 
+          {/* Quick Gift Hamper Button near B2B Quote */}
+          <MagneticButton
+            as="button"
+            onClick={onNavigateToGifting}
+            cursorLabel="Gifts"
+            aria-label="Explore 4-in-1 Kerala Spice Gift Hampers"
+            className="rounded-full border border-[#C5A046] bg-[#C5A046]/15 hover:bg-[#C5A046] hover:text-[#071309] backdrop-blur-md px-6 py-3.5 sm:px-7 sm:py-4 label-caps text-[#E2BF63] transition-all cursor-pointer text-center text-xs font-semibold flex items-center justify-center gap-2 group shadow-xl"
+          >
+            <span>GIFT HAMPERS</span>
+          </MagneticButton>
+
           <MagneticButton
             as="button"
             onClick={onNavigateToProducts}
@@ -281,26 +317,34 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts }
           >
             {secondaryCtaText}
           </MagneticButton>
+
         </motion.div>
       </motion.div>
 
       {/* ── Mobile Slide Dots ───────────────────────────── */}
       <div
-        className="absolute bottom-20 left-1/2 -translate-x-1/2 z-10 flex lg:hidden items-center gap-2"
+        className="absolute bottom-20 left-1/2 -translate-x-1/2 z-10 flex lg:hidden items-center gap-1"
         role="tablist"
         aria-label="Mobile slideshow navigation"
       >
         {slides.map((_, i) => (
           <button
             key={i}
-            onClick={() => setSlide(i)}
-            className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-              slide === i ? 'w-7 bg-[#C5A046]' : 'w-2 bg-white/30'
-            }`}
+            onClick={() => {
+              setSlide(i);
+              setProgress(0);
+            }}
+            className="p-2.5 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
             aria-label={`Go to slide ${i + 1}`}
             aria-selected={slide === i}
             role="tab"
-          />
+          >
+            <span
+              className={`block h-1.5 rounded-full transition-all duration-300 ${
+                slide === i ? 'w-8 bg-[#C5A046]' : 'w-2 bg-white/40'
+              }`}
+            />
+          </button>
         ))}
       </div>
 

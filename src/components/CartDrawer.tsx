@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Truck, X } from 'lucide-react';
-import { DomesticOrderItem, WeightOption } from '../types/domestic';
+import { DomesticOrderItem, WeightOption, CustomGiftLabel } from '../types/domestic';
 import { UPI_CONFIG } from '../services/domesticService';
 
 // Backwards-compatible alias so legacy imports do not break
@@ -10,8 +10,8 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cartItems: DomesticOrderItem[];
-  onUpdateQuantity: (productId: string, weight: WeightOption, delta: number) => void;
-  onRemoveItem: (productId: string, weight: WeightOption) => void;
+  onUpdateQuantity: (productId: string, weight: WeightOption, delta: number, customLabel?: CustomGiftLabel) => void;
+  onRemoveItem: (productId: string, weight: WeightOption, customLabel?: CustomGiftLabel) => void;
   onCheckout: () => void;
 }
 
@@ -113,7 +113,7 @@ export default function CartDrawer({
               ) : (
                 cartItems.map((item) => (
                   <motion.div
-                    key={`${item.productId}-${item.weight}`}
+                    key={`${item.productId}-${item.weight}-${item.customLabel ? item.customLabel.occasion + '-' + item.customLabel.recipientName : 'std'}`}
                     layout
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -139,10 +139,27 @@ export default function CartDrawer({
                           <span className="text-[11px] text-stone-500 font-medium block">
                             Size: {item.weight}
                           </span>
+
+                          {item.customLabel && (
+                            <div className="mt-1.5 p-1.5 rounded-lg bg-[#FFF9ED] border border-[#C5A046]/40 text-[11px] text-[#8B712A] flex flex-col gap-0.5">
+                              <span className="font-semibold text-[#6B531B] flex items-center gap-1">
+                                🎁 Sleeve: {item.customLabel.occasion}
+                              </span>
+    
+                              {item.customLabel.recipientName && (
+                                <span className="text-stone-600">To/For: <strong className="text-[#112D15]">{item.customLabel.recipientName}</strong></span>
+                              )}
+                              {item.customLabel.customMessage && (
+                                <span className="text-stone-500 italic">"{item.customLabel.customMessage}"</span>
+                              )}
+                            </div>
+                          )}
+
+
                         </div>
 
                         <button
-                          onClick={() => onRemoveItem(item.productId, item.weight)}
+                          onClick={() => onRemoveItem(item.productId, item.weight, item.customLabel)}
                           className="text-stone-400 hover:text-red-500 p-1 transition-colors cursor-pointer"
                           title="Remove item"
                           aria-label={`Remove ${item.productName}`}
@@ -156,22 +173,23 @@ export default function CartDrawer({
                         <div className="flex items-center rounded-lg border border-stone-200 bg-[#FAF8F5] p-0.5">
                           <button
                             type="button"
-                            onClick={() => onUpdateQuantity(item.productId, item.weight, -1)}
-                            className="w-7 h-7 flex items-center justify-center text-xs text-stone-600 hover:text-[#112D15] hover:bg-white rounded transition-colors cursor-pointer active:scale-95"
+                            onClick={() => onUpdateQuantity(item.productId, item.weight, -1, item.customLabel)}
+                            className="w-8 h-8 flex items-center justify-center text-xs text-stone-600 hover:text-[#112D15] hover:bg-white rounded transition-colors cursor-pointer active:scale-90"
                             aria-label="Decrease quantity"
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="px-2.5 text-xs font-semibold text-[#112D15]">
+                          <span className="px-3 text-xs font-semibold text-[#112D15] select-none">
                             {item.quantity}
                           </span>
+
                           <button
                             type="button"
-                            onClick={() => onUpdateQuantity(item.productId, item.weight, 1)}
-                            className="w-7 h-7 flex items-center justify-center text-xs text-stone-600 hover:text-[#112D15] hover:bg-white rounded transition-colors cursor-pointer active:scale-95"
+                            onClick={() => onUpdateQuantity(item.productId, item.weight, 1, item.customLabel)}
+                            className="w-8 h-8 flex items-center justify-center text-xs text-stone-600 hover:text-[#112D15] hover:bg-white rounded transition-colors cursor-pointer active:scale-90"
                             aria-label="Increase quantity"
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
@@ -180,10 +198,12 @@ export default function CartDrawer({
                           <span className="text-sm font-bold text-[#112D15]">
                             ₹{item.totalPriceInr.toLocaleString('en-IN')}
                           </span>
+
                           {item.quantity > 1 && (
                             <span className="block text-[10px] text-stone-400">
                               (₹{item.unitPriceInr.toLocaleString('en-IN')} each)
                             </span>
+  
                           )}
                         </div>
                       </div>
@@ -195,7 +215,7 @@ export default function CartDrawer({
 
             {/* Footer Summary & Checkout Button */}
             {cartItems.length > 0 && (
-              <div className="p-5 sm:p-6 border-t border-stone-200 bg-white space-y-4">
+              <div className="p-5 sm:p-6 border-t border-stone-200 bg-white space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between text-stone-500 font-light">
                     <span>Subtotal ({totalItemsCount} items):</span>

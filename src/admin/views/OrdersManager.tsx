@@ -385,6 +385,13 @@ export default function OrdersManager() {
                     <div>
                       <p className="font-medium text-white">{item.productName}</p>
                       <p className="text-[11px] text-gray-400">Pack: {item.weight} x {item.quantity}</p>
+                      {item.customLabel && (
+                        <div className="mt-1 inline-block px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-[10px] text-amber-200">
+                          🏷️ Sleeve: <strong>{item.customLabel.occasion}</strong>
+                          {item.customLabel.recipientName && <span> • To: {item.customLabel.recipientName}</span>}
+                          {item.customLabel.customMessage && <span className="italic"> ({item.customLabel.customMessage})</span>}
+                        </div>
+                      )}
                     </div>
                     <span className="font-mono text-emerald-400">₹{item.totalPriceInr}</span>
                   </div>
