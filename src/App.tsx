@@ -25,6 +25,7 @@ import GlobalStandards from './components/GlobalStandards';
 import CTABanner from './components/CTABanner';
 import ContactForm from './components/ContactForm';
 import DomesticIndianSection from './components/DomesticIndianSection';
+import GiftHamperSection from './components/GiftHamperSection';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import QuoteModal from './components/QuoteModal';
@@ -390,6 +391,11 @@ export default function App() {
                 onNavigateToPackets={() => handleSelectTab('packets')}
                 onAddToCart={handleAddToCart}
                 onBuyNow={handleBuyNow}
+              />
+              <GiftHamperSection
+                onAddToCart={handleAddToCart}
+                onBuyNow={handleBuyNow}
+                onOpenQuoteModal={handleOpenQuoteModal}
               />
               <WhyChooseCardanova />
               <ProductCards
