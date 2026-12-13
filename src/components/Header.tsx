@@ -95,12 +95,12 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
       }}
       transition={reducedMotion ? { duration: 0 } : { duration: 0.4, ease: 'easeInOut' }}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-4 lg:px-10">
+      <div className="mx-auto flex max-w-screen-2xl items-center justify-between px-4 sm:px-6 py-3.5 lg:px-8 2xl:px-10">
 
         {/* Brand Logo — Official Emblem & Wordmark */}
         <button
           onClick={() => handleNavClick('home')}
-          className="flex items-center gap-3 sm:gap-3.5 text-left group shrink-0 py-1 cursor-pointer"
+          className="flex items-center gap-2.5 sm:gap-3.5 text-left group shrink-0 py-1 cursor-pointer"
           aria-label="Cardanova Spices LLP — Go to homepage"
           aria-current={activeTab === 'home' ? 'page' : undefined}
         >
@@ -135,7 +135,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
         </button>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-0.5 2xl:gap-1.5 xl:flex shrink-0" aria-label="Main navigation">
           {NAV_LINKS.map((link) => {
             const active = isLinkActive(link.tab, link.hash);
             return (
@@ -144,7 +144,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
                 onClick={() => handleNavClick(link.tab, link.hash)}
                 aria-current={active ? 'page' : undefined}
                 aria-label={`Navigate to ${link.label}`}
-                className={`relative px-3.5 py-2 text-xs font-medium tracking-wider uppercase transition-all duration-200 cursor-pointer ${
+                className={`relative shrink-0 whitespace-nowrap px-2.5 xl:px-3 2xl:px-4 py-2 text-xs font-medium tracking-wider uppercase transition-all duration-200 cursor-pointer ${
                   active
                     ? 'text-[#C5A046]'
                     : 'text-stone-200/80 hover:text-[#FAF8F5]'
@@ -154,7 +154,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
                 {active && (
                   <motion.span
                     layoutId="navIndicator"
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[1px] w-4 bg-[#C5A046]"
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[1.5px] w-5 bg-[#C5A046]"
                     style={{ boxShadow: '0 0 8px rgba(197,160,70,0.8)' }}
                     aria-hidden="true"
                   />
@@ -168,7 +168,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
             <button
               onClick={onOpenCart}
               aria-label={`Open Cart${cartCount > 0 ? ` — ${cartCount} item${cartCount !== 1 ? 's' : ''}` : ''}`}
-              className="ml-2 relative flex items-center gap-2 rounded-full border border-[#C5A046]/40 bg-[#112D15]/60 px-4 py-2 label-caps text-[#FAF8F5] hover:border-[#C5A046] hover:bg-[#112D15] transition-all cursor-pointer"
+              className="ml-1.5 2xl:ml-2 shrink-0 whitespace-nowrap relative flex items-center gap-2 rounded-full border border-[#C5A046]/40 bg-[#112D15]/60 px-3.5 2xl:px-4 py-2 label-caps text-[#FAF8F5] hover:border-[#C5A046] hover:bg-[#112D15] transition-all cursor-pointer"
             >
               <svg className="w-4 h-4 text-[#C5A046]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -186,7 +186,9 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
           )}
 
           {/* Translate hint */}
-          <TranslateHint />
+          <div className="shrink-0">
+            <TranslateHint />
+          </div>
 
           {/* CTA */}
           <MagneticButton
@@ -194,7 +196,7 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
             onClick={() => onOpenQuoteModal()}
             cursorLabel="Quote"
             aria-label="Request a trade quote"
-            className="ml-2 rounded-full gold-gradient-bg px-5 py-2.5 label-caps text-[#071309] shadow-lg hover:brightness-110 transition-all cursor-pointer"
+            className="ml-1.5 2xl:ml-2 shrink-0 whitespace-nowrap rounded-full gold-gradient-bg px-4 2xl:px-5 py-2.5 label-caps text-[#071309] shadow-lg hover:brightness-110 transition-all cursor-pointer"
           >
             Request Quote
           </MagneticButton>
