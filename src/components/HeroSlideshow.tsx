@@ -2,13 +2,13 @@ import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import MagneticButton from './MagneticButton';
-import { getHomepageContent } from '../services/homepageService';
 import { getGalleryItems } from '../services/galleryService';
 
 interface HeroProps {
   onOpenQuoteModal: (grade?: string) => void;
   onNavigateToProducts: () => void;
   onNavigateToGifting?: () => void;
+  onNavigateToCategories?: () => void;
 }
 
 const HERO_SLIDES = [
@@ -17,7 +17,7 @@ const HERO_SLIDES = [
     alt: 'Premium green cardamom pods from Idukki, Kerala — Cardanova Spices flagship grade',
     headline: 'Premium Green Cardamom',
     accent: 'from Idukki, Kerala',
-    sub: 'Carefully sourced, graded and packed green cardamom for wholesalers, importers, food businesses and retail partners.',
+    sub: 'Single-origin green cardamom (Elaichi), curated spice gift hampers & wholesale supply — delivered across India and worldwide.',
   },
   {
     image: '/images/cardamom-hero-2.jpg',
@@ -44,12 +44,12 @@ const PARTICLES = Array.from({ length: 12 }, (_, i) => ({
   duration: 9 + i * 1.2,
 }));
 
-export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, onNavigateToGifting }: HeroProps) {
+export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToGifting, onNavigateToCategories }: HeroProps) {
   const [slide, setSlide] = useState(0);
   const [progress, setProgress] = useState(0);
   const [slides, setSlides] = useState(HERO_SLIDES);
-  const [primaryCtaText, setPrimaryCtaText] = useState('REQUEST A TRADE QUOTE');
-  const [secondaryCtaText, setSecondaryCtaText] = useState('VIEW CARDAMOM GRADES');
+  const [primaryCtaText] = useState('SHOP BY CATEGORY');
+  const [secondaryCtaText] = useState('BULK & EXPORT QUOTE');
 
   const reducedMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
@@ -83,17 +83,7 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, 
     document.cookie.includes('googtrans=/en/');
 
   useEffect(() => {
-    // Fetch CMS CTA text overrides if set
-    getHomepageContent().then((cms) => {
-      if (cms) {
-        if (cms.hero_cta_primary_text) setPrimaryCtaText(cms.hero_cta_primary_text);
-        if (cms.hero_cta_secondary_text) setSecondaryCtaText(cms.hero_cta_secondary_text);
-      }
-    }).catch((e) => {
-      console.warn('Failed to fetch homepage CMS content', e);
-    });
-
-    // Fetch dynamic hero images from gallery while preserving design copy
+    // Keep hero CTA labels focused on Indian retail + gifting clarity; fetch dynamic hero images from gallery
     getGalleryItems('homepage_hero').then((galleryData) => {
       if (galleryData && galleryData.length > 0) {
         const dynamicSlides = galleryData.map((item, index) => {
@@ -170,7 +160,7 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, 
       ref={heroRef}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative min-h-screen w-full overflow-hidden bg-[#071309] text-[#FAF8F5] flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-20 select-none sm:select-auto"
+      className="relative min-h-[82vh] sm:min-h-[86vh] w-full overflow-hidden bg-[#071309] text-[#FAF8F5] flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-20 select-none sm:select-auto"
       aria-label="Hero slideshow — Premium Cardanova Spices"
     >
       {/* ── Background Slideshow ─────────────────────────── */}
@@ -289,15 +279,22 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, 
         >
           <MagneticButton
             as="button"
-            onClick={() => onOpenQuoteModal()}
-            cursorLabel="Quote"
-            aria-label="Request a cardamom trade quote"
+            onClick={() => {
+              if (onNavigateToCategories) {
+                onNavigateToCategories();
+              } else {
+                const el = document.getElementById('shop-by-category');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }}
+            cursorLabel="Shop"
+            aria-label="Shop by category — Cardamom, Gift Hampers and more"
             className="rounded-full gold-gradient-bg px-7 py-3.5 sm:px-8 sm:py-4 label-caps text-[#071309] shadow-2xl hover:brightness-110 transition-all cursor-pointer gold-glow text-center text-xs font-semibold"
           >
             {primaryCtaText}
           </MagneticButton>
 
-          {/* Quick Gift Hamper Button near B2B Quote */}
+          {/* Quick Gift Hamper Button */}
           <MagneticButton
             as="button"
             onClick={onNavigateToGifting}
@@ -310,9 +307,9 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToProducts, 
 
           <MagneticButton
             as="button"
-            onClick={onNavigateToProducts}
-            cursorLabel="Catalogue"
-            aria-label="View our cardamom product catalogue"
+            onClick={() => onOpenQuoteModal()}
+            cursorLabel="Quote"
+            aria-label="Request a bulk wholesale or export quote"
             className="rounded-full border border-[#FAF8F5]/25 bg-white/5 backdrop-blur-md px-7 py-3.5 sm:px-8 sm:py-4 label-caps text-[#FAF8F5] hover:border-[#C5A046]/60 hover:bg-white/10 transition-all cursor-pointer text-center text-xs font-semibold"
           >
             {secondaryCtaText}

@@ -127,3 +127,39 @@ export const SLEEVE_THEMES = [
     accentColor: '#E8CA72',
   },
 ];
+
+export interface GiftQuantityTier {
+  id: string;
+  pieces: number;
+  label: string;
+  sublabel: string;
+  discountPercent: number;
+  badge?: string;
+}
+
+export const GIFT_QUANTITY_TIERS: GiftQuantityTier[] = [
+  { id: 'qty-1', pieces: 1, label: '1 pc', sublabel: 'Personal Gift', discountPercent: 0 },
+  { id: 'qty-2', pieces: 2, label: '2 pcs', sublabel: 'Duo Set', discountPercent: 5 },
+  { id: 'qty-5', pieces: 5, label: '5 pcs', sublabel: 'Family Pack', discountPercent: 8 },
+  { id: 'qty-10', pieces: 10, label: '10 pcs', sublabel: 'Festive / Team', discountPercent: 12, badge: 'Popular' },
+  { id: 'qty-25', pieces: 25, label: '25 pcs', sublabel: 'Wedding / Event', discountPercent: 16 },
+  { id: 'qty-50', pieces: 50, label: '50 pcs', sublabel: 'Corporate Pack', discountPercent: 20, badge: 'Best Value' },
+];
+
+export function getTierDiscountPercent(pieces: number): number {
+  if (pieces >= 50) return 20;
+  if (pieces >= 25) return 16;
+  if (pieces >= 10) return 12;
+  if (pieces >= 5) return 8;
+  if (pieces >= 2) return 5;
+  return 0;
+}
+
+export function getTierLabel(pieces: number): string {
+  if (pieces >= 50) return 'Corporate Grand Tier (50+ pcs)';
+  if (pieces >= 25) return 'Wedding & Event Tier (25–49 pcs)';
+  if (pieces >= 10) return 'Festive & Team Tier (10–24 pcs)';
+  if (pieces >= 5) return 'Family Pack Tier (5–9 pcs)';
+  if (pieces >= 2) return 'Duo Set Tier (2–4 pcs)';
+  return 'Single Gift Box (1 pc)';
+}

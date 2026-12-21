@@ -68,13 +68,13 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
   };
 
   const NAV_LINKS = [
-    { label: 'Home',        tab: 'home'     as const, hash: undefined },
+    { label: 'Home',         tab: 'home'     as const, hash: undefined },
+    { label: 'Shop',         tab: 'packets'  as const, hash: undefined },
     { label: 'Gift Hampers', tab: 'gifting'  as const, hash: undefined },
-    { label: 'Bulk Export', tab: 'products' as const, hash: undefined },
-    { label: 'Shop',        tab: 'packets'  as const, hash: undefined },
-    { label: 'Our Origin',  tab: 'origin'   as const, hash: undefined },
-    { label: 'About',       tab: 'about'    as const, hash: undefined },
-    { label: 'Contact',     tab: 'home'     as const, hash: '#contact' },
+    { label: 'Bulk Export',  tab: 'products' as const, hash: undefined },
+    { label: 'Our Origin',   tab: 'origin'   as const, hash: undefined },
+    { label: 'About',        tab: 'about'    as const, hash: undefined },
+    { label: 'Contact',      tab: 'home'     as const, hash: '#contact' },
   ];
 
   const isLinkActive = (tab: 'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting', hash?: string) => {

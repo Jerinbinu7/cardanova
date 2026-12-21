@@ -45,30 +45,20 @@ export default function GiftHamperPage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5]">
-      {/* Hero Banner for Dedicated Page */}
-      <section className="relative overflow-hidden bg-[#071309] text-[#FAF8F5] pt-32 pb-16 lg:pt-36 lg:pb-20 border-b border-[#C5A046]/30">
-        <div className="absolute inset-0 opacity-15"
-          style={{ backgroundImage: 'radial-gradient(circle, rgba(197,160,70,0.8) 1px, transparent 1px)', backgroundSize: '24px 24px' }}
-        />
-
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 relative z-10 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#C5A046]/40 bg-[#0E2813] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-[#E2BF63] mb-4">
-            <Gift className="w-3.5 h-3.5 text-[#C5A046]" />
-            <span>Artisanal Festive & Corporate Collection</span>
-          </div>
-
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-normal text-[#FAF8F5] tracking-tight leading-tight max-w-4xl mx-auto">
-            Bespoke Kerala Spice <span className="font-serif italic text-[#E2BF63]">Gift Hampers</span>
+    <div className="min-h-screen bg-white">
+      {/* Compact dark header strip so the fixed header reads clearly */}
+      <div className="bg-[#071309] pt-24 sm:pt-28 pb-6 border-b border-[#C5A046]/20">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <h1 className="font-display text-2xl sm:text-3xl font-normal text-[#FAF8F5] tracking-tight">
+            Kerala Spice Gift Hampers
           </h1>
-
-          <p className="mt-4 text-sm sm:text-base text-stone-300 font-light max-w-2xl mx-auto leading-relaxed">
-            A meaningful gift of genuine culinary wellness. Handcrafted 4-compartment acrylic presentation box containing Idukki's finest export-grade spices with your own personalized decorative sleeve.
+          <p className="text-xs text-stone-300 font-light">
+            Order 1 pc, 2 pcs, 10 pcs, or any custom quantity with free sleeve printing
           </p>
         </div>
-      </section>
+      </div>
 
-      {/* Main Interactive Customizer Section */}
+      {/* Clean Single-View Product Layout (No multi-step wizard) */}
       <GiftHamperSection
         onAddToCart={onAddToCart}
         onBuyNow={onBuyNow}

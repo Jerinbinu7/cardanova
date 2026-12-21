@@ -18,6 +18,7 @@ import {
 import CustomCursor from './components/CustomCursor';
 import Header from './components/Header';
 import HeroSlideshow from './components/HeroSlideshow';
+import ShopByCategory from './components/ShopByCategory';
 import WhyChooseCardanova from './components/WhyChooseCardanova';
 import ProductCards from './components/ProductCards';
 import ExportExperience from './components/ExportExperience';
@@ -25,13 +26,13 @@ import GlobalStandards from './components/GlobalStandards';
 import CTABanner from './components/CTABanner';
 import ContactForm from './components/ContactForm';
 import DomesticIndianSection from './components/DomesticIndianSection';
-import GiftHamperSection from './components/GiftHamperSection';
 import Footer from './components/Footer';
 import WhatsAppButton from './components/WhatsAppButton';
 import QuoteModal from './components/QuoteModal';
 import CartDrawer from './components/CartDrawer';
 import UpiCheckoutModal from './components/UpiCheckoutModal';
 import { DomesticOrderItem, WeightOption, CustomGiftLabel } from './types/domestic';
+import { ProductDetailData } from './utils/productGallery';
 import {
   getCartItems,
   addToCart,
@@ -43,11 +44,12 @@ import { ADMIN_BASE_PATH } from './admin/adminConstants';
 import { triggerGoogleTranslateSync } from './utils/translation';
 
 // Secondary views — lazy loaded for fast initial mobile page load & minimal bundle
-const AboutPage     = lazy(() => import('./components/AboutPage'));
-const OriginPage    = lazy(() => import('./components/OriginPage'));
-const ProductsPage  = lazy(() => import('./components/ProductsPage'));
-const DomesticStore = lazy(() => import('./components/DomesticStore'));
-const GiftHamperPage = lazy(() => import('./components/GiftHamperPage'));
+const AboutPage         = lazy(() => import('./components/AboutPage'));
+const OriginPage        = lazy(() => import('./components/OriginPage'));
+const ProductsPage      = lazy(() => import('./components/ProductsPage'));
+const DomesticStore     = lazy(() => import('./components/DomesticStore'));
+const GiftHamperPage    = lazy(() => import('./components/GiftHamperPage'));
+const ProductDetailPage = lazy(() => import('./components/ProductDetailPage'));
 
 // Admin Routes — lazy-loaded so public visitors never download admin JS
 const AdminPortal         = lazy(() => import('./admin/AdminPortal'));
@@ -177,7 +179,9 @@ function PageLoader() {
 
 export default function App() {
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting' | 'admin'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting' | 'product' | 'admin'>('home');
+  const [selectedProductDetail, setSelectedProductDetail] = useState<ProductDetailData | null>(null);
+  const [previousTab, setPreviousTab] = useState<'home' | 'packets'>('home');
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState<string>('8.5 mm Extra Bold');
   const [selectedCountry, setSelectedCountry] = useState<string>('');
@@ -242,8 +246,29 @@ export default function App() {
       return;
     }
     setActiveTab(tab as any);
+    if (tab !== 'product' && window.location.hash.startsWith('#product/')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     window.scrollTo(0, 0);
   };
+
+  const handleOpenProductPage = (product: ProductDetailData, fromTab: 'home' | 'packets') => {
+    setPreviousTab(fromTab);
+    setSelectedProductDetail(product);
+    setActiveTab('product');
+    window.history.pushState({ tab: 'product', id: product.id }, '', `#product/${product.id}`);
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (!window.location.hash.startsWith('#product/')) {
+        setActiveTab((curr) => (curr === 'product' ? previousTab : curr));
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [previousTab]);
 
   const [isCartCheckout, setIsCartCheckout] = useState(false);
   const [selectedPricePerKg, setSelectedPricePerKg] = useState<number | undefined>(undefined);
@@ -297,7 +322,15 @@ export default function App() {
     clearCart();
   };
 
-  const currentSEO = PAGE_SEO[activeTab as keyof typeof PAGE_SEO] ?? PAGE_SEO.home;
+  const currentSEO =
+    activeTab === 'product' && selectedProductDetail
+      ? {
+          ...PAGE_SEO.packets,
+          title: `${selectedProductDetail.title} | Cardanova Spices`,
+          description: selectedProductDetail.description,
+          ogImage: selectedProductDetail.image,
+        }
+      : PAGE_SEO[activeTab as keyof typeof PAGE_SEO] ?? PAGE_SEO.home;
 
   return (
     <Routes>
@@ -384,18 +417,24 @@ export default function App() {
                 onOpenQuoteModal={handleOpenQuoteModal}
                 onNavigateToProducts={handleNavigateToProducts}
                 onNavigateToGifting={() => handleSelectTab('gifting')}
+                onNavigateToCategories={() => {
+                  const el = document.getElementById('shop-by-category');
+                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              />
+              <ShopByCategory
+                onNavigateToPackets={() => handleSelectTab('packets')}
+                onNavigateToGifting={() => handleSelectTab('gifting')}
+                onNavigateToProducts={handleNavigateToProducts}
+                onOpenQuoteModal={handleOpenQuoteModal}
               />
               <DomesticIndianSection
                 onOpenQuoteModal={handleOpenQuoteModal}
                 onOpenDomesticBulkModal={handleOpenDomesticBulkModal}
                 onNavigateToPackets={() => handleSelectTab('packets')}
+                onSelectProduct={(prod) => handleOpenProductPage(prod, 'home')}
                 onAddToCart={handleAddToCart}
                 onBuyNow={handleBuyNow}
-              />
-              <GiftHamperSection
-                onAddToCart={handleAddToCart}
-                onBuyNow={handleBuyNow}
-                onOpenQuoteModal={handleOpenQuoteModal}
               />
               <WhyChooseCardanova />
               <ProductCards
@@ -478,9 +517,29 @@ export default function App() {
                 <DomesticStore
                   onSwitchToExport={handleNavigateToProducts}
                   onOpenDomesticBulkModal={handleOpenDomesticBulkModal}
+                  onSelectProduct={(prod) => handleOpenProductPage(prod, 'packets')}
                   onAddToCart={handleAddToCart}
                   onBuyNow={handleBuyNow}
                   onOpenCart={() => setIsCartOpen(true)}
+                />
+              </motion.div>
+            )}
+
+            {activeTab === 'product' && selectedProductDetail && (
+              <motion.div
+                key={`product-${selectedProductDetail.id}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <ProductDetailPage
+                  product={selectedProductDetail}
+                  onBack={() => handleSelectTab(previousTab)}
+                  onNavigateToShop={() => handleSelectTab('packets')}
+                  onSelectProduct={(prod) => handleOpenProductPage(prod, previousTab)}
+                  onAddToCart={handleAddToCart}
+                  onBuyNow={handleBuyNow}
                 />
               </motion.div>
             )}
