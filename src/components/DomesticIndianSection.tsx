@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { domesticService, UPI_CONFIG } from '../services/domesticService';
+import { domesticService, STORE_CONFIG_EVENT } from '../services/domesticService';
 import { PackagingOption, DomesticOrderItem } from '../types/domestic';
 import {
   ProductDetailData,
@@ -19,11 +19,6 @@ interface DomesticIndianSectionProps {
 }
 
 function getCleanPackageTitle(pack: PackagingOption): string {
-  if (pack.id === 'pack-50g-bottle') return '50g Glass Bottle';
-  if (pack.id === 'pack-100g-box') return '100g Rigid Box';
-  if (pack.id === 'pack-250g-pouch') return '250g Zipper Pouch';
-  if (pack.id === 'pack-500g-pouch') return '500g Chef Pouch';
-  if (pack.id === 'pack-1kg-pouch') return '1kg Master Pouch';
   return pack.title;
 }
 
@@ -33,6 +28,9 @@ export default function DomesticIndianSection({
 }: DomesticIndianSectionProps) {
   const [packagingOptions, setPackagingOptions] = useState<PackagingOption[]>(() =>
     domesticService.getPackagingOptions()
+  );
+  const [storeConfig, setStoreConfig] = useState(() =>
+    domesticService.getStoreConfig()
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [activeSlideByCard, setActiveSlideByCard] = useState<Record<string, number>>({});
@@ -44,8 +42,15 @@ export default function DomesticIndianSection({
     const handleUpdate = () => {
       setPackagingOptions(domesticService.getPackagingOptions());
     };
+    const handleStoreUpdate = () => {
+      setStoreConfig(domesticService.getStoreConfig());
+    };
     window.addEventListener('cardanova_retail_products_updated', handleUpdate);
-    return () => window.removeEventListener('cardanova_retail_products_updated', handleUpdate);
+    window.addEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
+    return () => {
+      window.removeEventListener('cardanova_retail_products_updated', handleUpdate);
+      window.removeEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
+    };
   }, []);
 
   const updateScrollButtons = () => {
@@ -83,13 +88,16 @@ export default function DomesticIndianSection({
     priceInr: pack.priceInr,
     originalPriceInr: pack.originalPriceInr,
     image: pack.image,
-    gallery: getProductGallery(pack.id, pack.image),
-    highlights: [
-      'Single-Origin Idukki, Kerala',
-      'Flue-Cured Whole Green Pods',
-      'Aroma-Lock Preservation Seal',
-      pack.packagingType,
-    ],
+    gallery: getProductGallery(pack.id, pack.image, pack.gallery),
+    highlights:
+      pack.highlights && pack.highlights.length > 0
+        ? pack.highlights
+        : [
+            'Single-Origin Idukki, Kerala',
+            'Flue-Cured Whole Green Pods',
+            'Aroma-Lock Preservation Seal',
+            pack.packagingType,
+          ],
     specifications: buildDefaultSpecifications({
       weight: pack.weight,
       packagingFormat: pack.specs.format,
@@ -146,8 +154,8 @@ export default function DomesticIndianSection({
           className="flex gap-4 sm:gap-5 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-5 pt-1"
         >
           {packagingOptions.map((pack) => {
-            const gallery = getProductGallery(pack.id, pack.image);
-            const hoverImg = getHoverPreviewImage(pack.id, pack.image);
+            const gallery = getProductGallery(pack.id, pack.image, pack.gallery);
+            const hoverImg = getHoverPreviewImage(pack.id, pack.image, pack.gallery);
             const manualDotIdx = activeSlideByCard[pack.id];
             const displayImg =
               manualDotIdx !== undefined
@@ -249,7 +257,7 @@ export default function DomesticIndianSection({
                         · {pack.weight}
                       </span>
                       <div className="text-[11px] text-stone-400">
-                        Free delivery above ₹{UPI_CONFIG.freeShippingAboveInr.toLocaleString('en-IN')}
+                        Free delivery above ₹{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}
                       </div>
                     </div>
 

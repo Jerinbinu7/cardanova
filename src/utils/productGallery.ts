@@ -65,7 +65,19 @@ const DEFAULT_FALLBACK_GALLERY = [
   '/images/origin-lab-test.png',
 ];
 
-export function getProductGallery(productId: string, primaryImage: string): string[] {
+export function getProductGallery(
+  productId: string,
+  primaryImage: string,
+  customGallery?: string[]
+): string[] {
+  const cleanedCustom = Array.isArray(customGallery)
+    ? customGallery.map((url) => url?.trim()).filter((url): url is string => Boolean(url))
+    : [];
+
+  if (cleanedCustom.length > 0) {
+    return [primaryImage, ...cleanedCustom.filter((img) => img !== primaryImage)];
+  }
+
   const curated = GALLERY_BY_PRODUCT_ID[productId];
   const base = curated ? [...curated] : [...DEFAULT_FALLBACK_GALLERY];
   const deduped = [primaryImage, ...base.filter((img) => img !== primaryImage)];
@@ -77,8 +89,12 @@ export function getProductGallery(productId: string, primaryImage: string): stri
   return deduped;
 }
 
-export function getHoverPreviewImage(productId: string, primaryImage: string): string {
-  const gallery = getProductGallery(productId, primaryImage);
+export function getHoverPreviewImage(
+  productId: string,
+  primaryImage: string,
+  customGallery?: string[]
+): string {
+  const gallery = getProductGallery(productId, primaryImage, customGallery);
   return gallery[1] || gallery[0] || primaryImage;
 }
 

@@ -14,7 +14,7 @@ import {
   Images,
 } from 'lucide-react';
 import { RetailPacketProduct, DomesticOrderItem } from '../types/domestic';
-import { domesticService, UPI_CONFIG, getPackagingLabel } from '../services/domesticService';
+import { domesticService, getPackagingLabel, STORE_CONFIG_EVENT } from '../services/domesticService';
 import { getCartItems, addToCart } from '../services/cartService';
 import {
   ProductDetailData,
@@ -43,6 +43,9 @@ export default function DomesticStore({
   const [products, setProducts] = useState<RetailPacketProduct[]>(() =>
     domesticService.getProducts()
   );
+  const [storeConfig, setStoreConfig] = useState(() =>
+    domesticService.getStoreConfig()
+  );
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [addedToast, setAddedToast] = useState<string | null>(null);
   const [cartCount, setCartCount] = useState<number>(() => {
@@ -56,6 +59,9 @@ export default function DomesticStore({
     const handleUpdate = () => {
       setProducts(domesticService.getProducts());
     };
+    const handleStoreUpdate = () => {
+      setStoreConfig(domesticService.getStoreConfig());
+    };
     const handleCartSync = () => {
       const items = getCartItems();
       setCartCount(items.reduce((sum, item) => sum + item.quantity, 0));
@@ -63,9 +69,11 @@ export default function DomesticStore({
     };
 
     window.addEventListener('cardanova_retail_products_updated', handleUpdate);
+    window.addEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
     window.addEventListener('cardanova_cart_updated', handleCartSync);
     return () => {
       window.removeEventListener('cardanova_retail_products_updated', handleUpdate);
+      window.removeEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
       window.removeEventListener('cardanova_cart_updated', handleCartSync);
     };
   }, []);
@@ -84,7 +92,7 @@ export default function DomesticStore({
   const toDetailData = (product: RetailPacketProduct): ProductDetailData => {
     const v = product.variants[0];
     const formatLabel = getPackagingLabel(product, v);
-    const gallery = getProductGallery(product.id, product.image);
+    const gallery = getProductGallery(product.id, product.image, product.gallery);
     return {
       id: product.id,
       title: product.name,
@@ -94,23 +102,27 @@ export default function DomesticStore({
       gradeBadge: product.gradeBadge || 'Estate Reserve',
       description: product.description,
       idealFor:
-        product.id === 'pack-50g-bottle'
+        product.idealFor ||
+        (product.id === 'pack-50g-bottle'
           ? 'Dining table elegance, tasting & personal gifting'
           : product.id === 'pack-100g-box'
           ? 'Festive gifting, wedding favors & pantry reserve'
           : product.id === 'pack-250g-pouch'
           ? 'Daily household cooking, masala chai & gourmet recipes'
-          : 'Large families, artisan bakeries, cafés & catering',
+          : 'Large families, artisan bakeries, cafés & catering'),
       priceInr: v.priceInr,
       originalPriceInr: v.originalPriceInr,
       image: product.image,
       gallery,
-      highlights: [
-        product.specs?.speciality || '100% Single-Origin Green Cardamom',
-        product.specs?.grade || 'Flue-Cured Estate Reserve',
-        formatLabel,
-        'Direct UPI Checkout',
-      ],
+      highlights:
+        product.highlights && product.highlights.length > 0
+          ? product.highlights
+          : [
+              product.specs?.speciality || '100% Single-Origin Green Cardamom',
+              product.specs?.grade || 'Flue-Cured Estate Reserve',
+              formatLabel,
+              'Direct UPI Checkout',
+            ],
       specifications: buildDefaultSpecifications({
         weight: v.weight,
         packagingFormat: product.specs?.packaging || formatLabel,
@@ -219,7 +231,7 @@ export default function DomesticStore({
             </div>
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 text-[#C5A046]" />
-              <span>Free Delivery Above ₹{UPI_CONFIG.freeShippingAboveInr}</span>
+              <span>Free Delivery Above ₹{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-[#C5A046]" />
@@ -268,8 +280,8 @@ export default function DomesticStore({
                 100
             );
             const formatLabel = getPackagingLabel(product, currentVariant);
-            const hoverImg = getHoverPreviewImage(product.id, product.image);
-            const galleryCount = getProductGallery(product.id, product.image).length;
+            const hoverImg = getHoverPreviewImage(product.id, product.image, product.gallery);
+            const galleryCount = getProductGallery(product.id, product.image, product.gallery).length;
 
             return (
               <motion.article

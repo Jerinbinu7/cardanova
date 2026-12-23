@@ -42,6 +42,9 @@ import {
 } from './services/cartService';
 import { ADMIN_BASE_PATH } from './admin/adminConstants';
 import { triggerGoogleTranslateSync } from './utils/translation';
+import { domesticService } from './services/domesticService';
+import { giftHamperService } from './services/giftHamperService';
+import { shopCategoriesService } from './services/shopCategoriesService';
 
 // Secondary views — lazy loaded for fast initial mobile page load & minimal bundle
 const AboutPage         = lazy(() => import('./components/AboutPage'));
@@ -209,6 +212,14 @@ export default function App() {
       window.history.scrollRestoration = 'manual';
     }
     window.scrollTo(0, 0);
+
+    // Sync CMS-managed storefront configs from Supabase in the background
+    void Promise.allSettled([
+      domesticService.syncProductsFromSupabase(),
+      domesticService.syncStoreConfigFromSupabase(),
+      giftHamperService.syncFromSupabase(),
+      shopCategoriesService.syncFromSupabase(),
+    ]);
   }, []);
 
   useEffect(() => {

@@ -12,10 +12,14 @@ import {
   Plus,
   Trash2,
   Image as ImageIcon,
+  ChevronLeft,
+  ChevronRight,
+  Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { domesticService, DEFAULT_RETAIL_PRODUCTS, UPI_CONFIG, getPackagingLabel } from '../../services/domesticService';
-import type { RetailPacketProduct, WeightVariant } from '../../types/domestic';
+import { domesticService, DEFAULT_RETAIL_PRODUCTS, getPackagingLabel } from '../../services/domesticService';
+import type { RetailPacketProduct, WeightVariant, StoreConfig } from '../../types/domestic';
+import { getProductGallery } from '../../utils/productGallery';
 import { SkeletonCard } from '../components/Skeleton';
 import FileUpload from '../components/FileUpload';
 import { uploadFile } from '../../services/storageService';
@@ -75,16 +79,25 @@ export default function ShopManager() {
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [galleryUploadProgress, setGalleryUploadProgress] = useState(0);
+  const [newGalleryUrl, setNewGalleryUrl] = useState('');
+  const [storeConfig, setStoreConfig] = useState<StoreConfig>(() => domesticService.getStoreConfig());
+  const [showStoreSettings, setShowStoreSettings] = useState(false);
+  const [savingStoreConfig, setSavingStoreConfig] = useState(false);
 
-  const load = () => {
+  const load = async () => {
     setLoading(true);
     try {
-      const prods = domesticService.getProducts();
-      const normalized = prods.map((p) => ({
-        ...p,
-        packagingBadge: p.packagingBadge || getPackagingLabel(p),
-      }));
-      setProducts(normalized);
+      const localProds = domesticService.getProducts();
+      setProducts(localProds.map((p) => ({ ...p, packagingBadge: p.packagingBadge || getPackagingLabel(p) })));
+      setStoreConfig(domesticService.getStoreConfig());
+
+      const [remoteProds, remoteStore] = await Promise.all([
+        domesticService.syncProductsFromSupabase(),
+        domesticService.syncStoreConfigFromSupabase(),
+      ]);
+      setProducts(remoteProds.map((p) => ({ ...p, packagingBadge: p.packagingBadge || getPackagingLabel(p) })));
+      setStoreConfig(remoteStore);
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -92,7 +105,115 @@ export default function ShopManager() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, []);
+
+  const handleSaveStoreConfig = async () => {
+    setSavingStoreConfig(true);
+    try {
+      const res = await domesticService.saveStoreConfig(storeConfig);
+      if (res.synced) {
+        toast.success('Shipping & UPI settings saved and synced live!');
+      } else {
+        toast.success('Saved locally. Run migration 009 in Supabase to sync across devices.');
+      }
+      setShowStoreSettings(false);
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to save store settings');
+    } finally {
+      setSavingStoreConfig(false);
+    }
+  };
+
+  const readFileAsDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error('Failed to read image file.'));
+      reader.readAsDataURL(file);
+    });
+
+  const handleGalleryUpload = async (files: File[]) => {
+    if (!files || files.length === 0 || !editingProduct) return;
+    setGalleryUploadProgress(10);
+    const uploadedUrls: string[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const basePct = Math.round((i / files.length) * 100);
+      try {
+        const url = await uploadFile('products', 'domestic-gallery', file, (pct) => {
+          const overall = Math.min(99, Math.round(basePct + pct / files.length));
+          setGalleryUploadProgress(Math.max(10, overall));
+        });
+        uploadedUrls.push(url);
+      } catch {
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          uploadedUrls.push(dataUrl);
+        } catch {
+          toast.error(`Failed to read ${file.name}`);
+        }
+      }
+    }
+
+    if (uploadedUrls.length > 0) {
+      setEditingProduct((prev) =>
+        prev ? { ...prev, gallery: [...(prev.gallery || []), ...uploadedUrls] } : prev
+      );
+      setGalleryUploadProgress(100);
+      toast.success(
+        `${uploadedUrls.length} gallery photo${uploadedUrls.length > 1 ? 's' : ''} added!`
+      );
+      setTimeout(() => setGalleryUploadProgress(0), 1200);
+    } else {
+      setGalleryUploadProgress(0);
+    }
+  };
+
+  const addGalleryUrl = () => {
+    const trimmed = newGalleryUrl.trim();
+    if (!trimmed || !editingProduct) return;
+    setEditingProduct({
+      ...editingProduct,
+      gallery: [...(editingProduct.gallery || []), trimmed],
+    });
+    setNewGalleryUrl('');
+  };
+
+  const removeGalleryImage = (idx: number) => {
+    if (!editingProduct) return;
+    setEditingProduct({
+      ...editingProduct,
+      gallery: (editingProduct.gallery || []).filter((_, i) => i !== idx),
+    });
+  };
+
+  const moveGalleryImage = (idx: number, direction: -1 | 1) => {
+    if (!editingProduct) return;
+    const list = [...(editingProduct.gallery || [])];
+    const target = idx + direction;
+    if (target < 0 || target >= list.length) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    setEditingProduct({ ...editingProduct, gallery: list });
+  };
+
+  const setGalleryImageAsPrimary = (idx: number) => {
+    if (!editingProduct) return;
+    const list = [...(editingProduct.gallery || [])];
+    const selected = list[idx];
+    if (!selected) return;
+    const oldPrimary = editingProduct.image;
+    const nextExtra = list.filter((_, i) => i !== idx);
+    if (oldPrimary && oldPrimary !== selected && !nextExtra.includes(oldPrimary)) {
+      nextExtra.unshift(oldPrimary);
+    }
+    setEditingProduct({
+      ...editingProduct,
+      image: selected,
+      gallery: nextExtra,
+    });
+    toast.success('Updated primary product photo!');
+  };
 
   const openCreate = () => {
     const newId = `pack-${Date.now().toString().slice(-6)}`;
@@ -111,6 +232,9 @@ export default function ShopManager() {
     if (!clone.packagingBadge) {
       clone.packagingBadge = getPackagingLabel(clone);
     }
+    // Pre-populate gallery with the exact additional photos currently shown on the product detail page
+    const resolvedGallery = getProductGallery(clone.id, clone.image, clone.gallery);
+    clone.gallery = resolvedGallery.filter((img) => img !== clone.image);
     setEditingProduct(clone);
     setIsCreating(false);
     setIsModal(true);
@@ -154,7 +278,7 @@ export default function ShopManager() {
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
     setSaving(true);
@@ -174,19 +298,23 @@ export default function ShopManager() {
       }
 
       let updatedProducts: RetailPacketProduct[];
-      if (isCreating || !products.some((p) => p.id === cleanedProduct.id)) {
+      const isNew = isCreating || !products.some((p) => p.id === cleanedProduct.id);
+      if (isNew) {
         updatedProducts = [...products, cleanedProduct];
-        toast.success(`${cleanedProduct.name} added to shop!`);
       } else {
         updatedProducts = products.map((p) =>
           p.id === cleanedProduct.id ? cleanedProduct : p
         );
-        toast.success(`${cleanedProduct.name} updated successfully!`);
       }
 
-      domesticService.saveProducts(updatedProducts);
+      const res = await domesticService.saveProductsSynced(updatedProducts);
       setProducts(updatedProducts);
       closeModal();
+      if (res.synced) {
+        toast.success(`${cleanedProduct.name} ${isNew ? 'added' : 'updated'} & synced live!`);
+      } else {
+        toast.success(`${cleanedProduct.name} saved locally. Run migration 009 in Supabase for global sync.`);
+      }
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -194,26 +322,26 @@ export default function ShopManager() {
     }
   };
 
-  const handleDeleteProduct = (productId: string, name: string) => {
+  const handleDeleteProduct = async (productId: string, name: string) => {
     if (!window.confirm(`Are you sure you want to delete "${name}" from the shop?`)) return;
     const updated = products.filter((p) => p.id !== productId);
-    domesticService.saveProducts(updated);
+    await domesticService.saveProductsSynced(updated);
     setProducts(updated);
     toast.success(`"${name}" removed from the shop.`);
   };
 
-  const handleResetToDefaults = () => {
+  const handleResetToDefaults = async () => {
     if (!window.confirm('Reset all shop products to factory defaults? This will restore default packaging badges, prices, and default 5 sizes.')) return;
-    domesticService.saveProducts(DEFAULT_RETAIL_PRODUCTS);
+    await domesticService.saveProductsSynced(DEFAULT_RETAIL_PRODUCTS);
     setProducts(DEFAULT_RETAIL_PRODUCTS);
     toast.success('All products reset to factory defaults.');
   };
 
-  const handleToggleStock = (productId: string) => {
+  const handleToggleStock = async (productId: string) => {
     const updatedProducts = products.map((p) =>
       p.id === productId ? { ...p, inStock: !p.inStock } : p
     );
-    domesticService.saveProducts(updatedProducts);
+    await domesticService.saveProductsSynced(updatedProducts);
     setProducts(updatedProducts);
     toast.success('Stock status updated.');
   };
@@ -301,16 +429,117 @@ export default function ShopManager() {
         ))}
       </div>
 
-      {/* UPI Info Banner */}
-      <div className="bg-[#0D2012]/60 border border-[#C5A046]/15 rounded-xl p-4 flex flex-col sm:flex-row justify-between gap-3">
-        <div className="space-y-1 text-xs text-gray-300">
-          <p><span className="text-[#C5A046] font-medium">UPI VPA:</span> {UPI_CONFIG.vpa}</p>
-          <p><span className="text-[#C5A046] font-medium">Payee Name:</span> {UPI_CONFIG.payeeName}</p>
+      {/* Editable Store, Shipping & UPI Settings */}
+      <div className="bg-[#0D2012]/60 border border-[#C5A046]/20 rounded-xl p-4 space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between gap-3 items-start sm:items-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-1.5 text-xs text-gray-300">
+            <p><span className="text-[#C5A046] font-medium">UPI VPA:</span> {storeConfig.vpa}</p>
+            <p><span className="text-[#C5A046] font-medium">Free Shipping Above:</span> &#8377;{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}</p>
+            <p><span className="text-[#C5A046] font-medium">Standard Shipping:</span> &#8377;{storeConfig.standardShippingFeeInr}</p>
+            <p><span className="text-[#C5A046] font-medium">Delivery Estimate:</span> {storeConfig.deliveryMinDays}–{storeConfig.deliveryMaxDays} days</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowStoreSettings((s) => !s)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#C5A046]/35 bg-[#C5A046]/10 text-[#C5A046] hover:bg-[#C5A046]/20 text-[11px] font-semibold cursor-pointer shrink-0 transition-colors"
+          >
+            <Edit2 className="w-3 h-3" />
+            {showStoreSettings ? 'Close Settings' : 'Edit Shipping & UPI'}
+          </button>
         </div>
-        <div className="space-y-1 text-xs text-gray-300">
-          <p><span className="text-[#C5A046] font-medium">Free Shipping Above:</span> &#8377;{UPI_CONFIG.freeShippingAboveInr}</p>
-          <p><span className="text-[#C5A046] font-medium">Standard Shipping:</span> &#8377;{UPI_CONFIG.standardShippingFeeInr}</p>
-        </div>
+
+        {showStoreSettings && (
+          <div className="pt-4 border-t border-[#C5A046]/15 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className={labelClass}>UPI VPA</label>
+                <input
+                  className={inputClass}
+                  value={storeConfig.vpa}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, vpa: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Payee Name</label>
+                <input
+                  className={inputClass}
+                  value={storeConfig.payeeName}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, payeeName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Free Shipping Above (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className={inputClass}
+                  value={storeConfig.freeShippingAboveInr}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, freeShippingAboveInr: parseInt(e.target.value) || 0 })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Standard Shipping Fee (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className={inputClass}
+                  value={storeConfig.standardShippingFeeInr}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, standardShippingFeeInr: parseInt(e.target.value) || 0 })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Min Delivery Days</label>
+                <input
+                  type="number"
+                  min={1}
+                  className={inputClass}
+                  value={storeConfig.deliveryMinDays}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, deliveryMinDays: parseInt(e.target.value) || 1 })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Max Delivery Days</label>
+                <input
+                  type="number"
+                  min={1}
+                  className={inputClass}
+                  value={storeConfig.deliveryMaxDays}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, deliveryMaxDays: parseInt(e.target.value) || 1 })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Dispatch Cutoff Hour (24h)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  className={inputClass}
+                  value={storeConfig.dispatchCutoffHour}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, dispatchCutoffHour: parseInt(e.target.value) || 17 })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Support Phone</label>
+                <input
+                  className={inputClass}
+                  value={storeConfig.supportPhone}
+                  onChange={(e) => setStoreConfig({ ...storeConfig, supportPhone: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveStoreConfig}
+                disabled={savingStoreConfig}
+                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#C5A046] to-[#DFBF6C] text-[#071309] font-bold text-xs uppercase tracking-wider hover:brightness-110 cursor-pointer disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {savingStoreConfig ? 'Saving...' : 'Save Shipping & UPI'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Products Grid */}
@@ -625,6 +854,118 @@ export default function ShopManager() {
                   value={editingProduct.description}
                   placeholder="Enter detailed description displayed on the store card..."
                   onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Best Suited For / Ideal For (Product Detail Page)</label>
+                <input
+                  className={inputClass}
+                  value={editingProduct.idealFor || ''}
+                  placeholder="e.g. Daily household cooking, masala chai & gourmet recipes"
+                  onChange={(e) => setEditingProduct({ ...editingProduct, idealFor: e.target.value })}
+                />
+              </div>
+
+              {/* Multi-Photo Gallery (Hover Swap & Detail Page) */}
+              <div className="bg-[#071309]/60 border border-[#C5A046]/25 rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs text-[#C5A046] uppercase tracking-wider font-semibold flex items-center gap-2">
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      Product Gallery Photos (Multiple Images)
+                    </h4>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      Thumbnail #2 appears on hover swap. All photos appear in order beneath the main image on the product detail page.
+                    </p>
+                  </div>
+                  <span className="text-[10px] px-2.5 py-1 rounded-full bg-[#C5A046]/15 text-[#C5A046] border border-[#C5A046]/30 font-semibold">
+                    {1 + (editingProduct.gallery || []).length} total photo{(1 + (editingProduct.gallery || []).length) !== 1 ? 's' : ''}
+                  </span>
+                </div>
+
+                {/* Live Thumbnail Strip Preview (Main + Gallery) */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {/* Primary Image Slot */}
+                  <div className="relative aspect-square rounded-lg overflow-hidden border-2 border-[#C5A046] bg-black/40">
+                    <img src={editingProduct.image} alt="Primary" className="w-full h-full object-cover" />
+                    <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#C5A046] text-[#071309] text-[9px] font-bold uppercase tracking-wide">
+                      1 · Main
+                    </span>
+                  </div>
+
+                  {/* Additional Gallery Slots */}
+                  {(editingProduct.gallery || []).map((imgUrl, idx) => (
+                    <div key={`${imgUrl}-${idx}`} className="relative group aspect-square rounded-lg overflow-hidden border border-[#C5A046]/30 bg-black/40">
+                      <img src={imgUrl} alt={`Gallery ${idx + 2}`} className="w-full h-full object-cover" />
+                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[9px] font-semibold">
+                        {idx + 2}{idx === 0 ? ' · Hover' : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeGalleryImage(idx)}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-red-900/90 text-white hover:bg-red-700 cursor-pointer"
+                        title="Remove photo"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+
+                      {/* Reorder & Make Primary Bar */}
+                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/80 px-1 py-1">
+                        <button
+                          type="button"
+                          onClick={() => moveGalleryImage(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-0.5 rounded text-gray-200 hover:text-[#C5A046] disabled:opacity-30 cursor-pointer"
+                          title="Move left"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGalleryImageAsPrimary(idx)}
+                          className="flex items-center gap-0.5 text-[9px] font-semibold text-[#C5A046] hover:text-white cursor-pointer"
+                          title="Set as main product photo"
+                        >
+                          <Star className="w-2.5 h-2.5" />
+                          Main
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveGalleryImage(idx, 1)}
+                          disabled={idx === (editingProduct.gallery || []).length - 1}
+                          className="p-0.5 rounded text-gray-200 hover:text-[#C5A046] disabled:opacity-30 cursor-pointer"
+                          title="Move right"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    className={inputClass + ' flex-1'}
+                    value={newGalleryUrl}
+                    placeholder="Paste image URL (e.g. /images/cardamom-8.5mm.jpg)"
+                    onChange={(e) => setNewGalleryUrl(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={addGalleryUrl}
+                    className="px-4 py-2 rounded-xl border border-[#C5A046]/40 bg-[#C5A046]/15 text-[#C5A046] hover:bg-[#C5A046]/25 text-xs font-semibold cursor-pointer shrink-0"
+                  >
+                    + Add URL
+                  </button>
+                </div>
+
+                <FileUpload
+                  label="Upload Multiple Gallery Photos at Once"
+                  accept="image"
+                  multiple={true}
+                  onFiles={handleGalleryUpload}
+                  progress={galleryUploadProgress}
                 />
               </div>
 

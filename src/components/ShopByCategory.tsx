@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -10,7 +11,13 @@ import {
   Clock,
   Globe2,
 } from 'lucide-react';
-import { UPI_CONFIG } from '../services/domesticService';
+import { domesticService, STORE_CONFIG_EVENT } from '../services/domesticService';
+import {
+  shopCategoriesService,
+  SHOP_CATEGORIES_EVENT,
+  ShopCategoriesConfig,
+  ShopCategoryCard,
+} from '../services/shopCategoriesService';
 
 interface ShopByCategoryProps {
   onNavigateToPackets: () => void;
@@ -19,87 +26,14 @@ interface ShopByCategoryProps {
   onOpenQuoteModal: (grade?: string, pricePerKg?: number, country?: string) => void;
 }
 
-interface CategoryItem {
-  id: string;
-  title: string;
-  serviceTag: string;
-  description: string;
-  highlights: string[];
-  badge: string;
-  badgeTone: 'live' | 'gold' | 'soon' | 'b2b';
-  ctaLabel: string;
-  image: string;
-  imageAlt: string;
-  target: 'packets' | 'gifting' | 'whole-spices' | 'export';
-}
-
-const CATEGORY_ITEMS: CategoryItem[] = [
-  {
-    id: 'cardamom-retail',
-    title: 'Green Cardamom Retail',
-    serviceTag: 'Elaichi · Pan-India Shop',
-    description:
-      'Direct-from-Idukki retail packs for Indian homes & kitchens. Choose glass bottles, luxury square boxes, or aroma-lock pouches (50g to 1kg).',
-    highlights: ['50g – 1kg Formats', 'Direct UPI Pay'],
-    badge: 'Available Now',
-    badgeTone: 'live',
-    ctaLabel: 'Open Shop Page',
-    image: '/images/pouch-8.5mm-royal.jpg',
-    imageAlt: 'Cardanova 8.5mm Royal Extra Bold Idukki Green Cardamom pouch',
-    target: 'packets',
-  },
-  {
-    id: 'gifting',
-    title: 'Spice Gift Hampers',
-    serviceTag: '1 pc to Bulk Custom Pieces',
-    description:
-      'Curated 4-in-1 Kerala spice hampers for Diwali, weddings & corporate gifting. Order 1 pc, 2 pcs, 10 pcs, or any custom quantity with your sleeve message.',
-    highlights: ['Custom Piece Count', 'Printed Sleeve'],
-    badge: 'Gifting Service',
-    badgeTone: 'gold',
-    ctaLabel: 'Explore Gift Hampers',
-    image: '/images/cardanova-gift-hamper-4spices.jpg',
-    imageAlt: 'Cardanova 4-in-1 Kerala spice gift hamper with cinnamon, pepper, cloves, and cardamom',
-    target: 'gifting',
-  },
-  {
-    id: 'whole-spices',
-    title: 'Other Whole Spices',
-    serviceTag: 'Kali Mirch · Dalchini · Laung',
-    description:
-      'Single-origin Malabar black pepper, Ceylon cinnamon & whole cloves are launching soon as standalone packs. Available today inside our Gift Hampers.',
-    highlights: ['Individual Packs Soon', 'Inside Hampers'],
-    badge: 'Coming Soon',
-    badgeTone: 'soon',
-    ctaLabel: 'Preview in Hampers',
-    image: '/images/pepper-hero-2.jpg',
-    imageAlt: 'Kerala Malabar bold black pepper and whole spices coming soon',
-    target: 'whole-spices',
-  },
-  {
-    id: 'bulk-export',
-    title: 'Bulk & Global Export',
-    serviceTag: 'Wholesale · 50 kg+ MOQ',
-    description:
-      'Sieve-calibrated B2B cardamom supply (6.0mm–8.5mm+) for wholesalers, caterers, sweets makers & international importers with lab CoAs & FOB/CIF dispatch.',
-    highlights: ['FOB / CIF Ready', 'Spices Board'],
-    badge: 'B2B Service',
-    badgeTone: 'b2b',
-    ctaLabel: 'View Export Catalogue',
-    image: '/images/cardamom-8.5mm.jpg',
-    imageAlt: 'Extra bold 8.5mm green cardamom pods for wholesale and export',
-    target: 'export',
-  },
-];
-
-const BADGE_STYLES: Record<CategoryItem['badgeTone'], string> = {
+const BADGE_STYLES: Record<ShopCategoryCard['badgeTone'], string> = {
   live: 'bg-[#112D15] text-[#FAF8F5]',
   gold: 'bg-[#C5A046] text-[#071309]',
   soon: 'bg-[#FFF5E0] text-[#7A5410] border border-[#C5A046]/45',
   b2b: 'bg-white/95 text-[#112D15] border border-stone-200',
 };
 
-const ICON_MAP: Record<CategoryItem['target'], React.ReactNode> = {
+const ICON_MAP: Record<ShopCategoryCard['target'], React.ReactNode> = {
   packets: <Leaf className="w-3.5 h-3.5" />,
   gifting: <Gift className="w-3.5 h-3.5" />,
   'whole-spices': <Clock className="w-3.5 h-3.5" />,
@@ -111,7 +45,25 @@ export default function ShopByCategory({
   onNavigateToGifting,
   onNavigateToProducts,
 }: ShopByCategoryProps) {
-  const handleCardClick = (target: CategoryItem['target']) => {
+  const [config, setConfig] = useState<ShopCategoriesConfig>(() =>
+    shopCategoriesService.getConfig()
+  );
+  const [storeConfig, setStoreConfig] = useState(() =>
+    domesticService.getStoreConfig()
+  );
+
+  useEffect(() => {
+    const handleCategoriesUpdate = () => setConfig(shopCategoriesService.getConfig());
+    const handleStoreUpdate = () => setStoreConfig(domesticService.getStoreConfig());
+    window.addEventListener(SHOP_CATEGORIES_EVENT, handleCategoriesUpdate);
+    window.addEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
+    return () => {
+      window.removeEventListener(SHOP_CATEGORIES_EVENT, handleCategoriesUpdate);
+      window.removeEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
+    };
+  }, []);
+
+  const handleCardClick = (target: ShopCategoryCard['target']) => {
     if (target === 'packets') {
       onNavigateToPackets();
     } else if (target === 'gifting' || target === 'whole-spices') {
@@ -134,7 +86,7 @@ export default function ShopByCategory({
           <div className="inline-flex items-center gap-2">
             <Truck className="w-3.5 h-3.5 text-[#8B712A] shrink-0" />
             <span>
-              Free Pan-India Shipping above ₹{UPI_CONFIG.freeShippingAboveInr.toLocaleString('en-IN')}
+              Free Pan-India Shipping above ₹{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}
             </span>
           </div>
           <div className="inline-flex items-center gap-2">
@@ -155,13 +107,13 @@ export default function ShopByCategory({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7 sm:mb-9">
           <div>
             <span className="label-caps text-[#8B712A] block mb-1.5">
-              Our Services · Choose Your Store
+              {config.eyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#112D15] tracking-tight leading-tight">
-              Shop by Category
+              {config.heading}
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-stone-600 font-light max-w-2xl">
-              Select the Cardanova service built for you — everyday Kerala cardamom packs, custom-quantity spice gift hampers, upcoming whole spices, or B2B wholesale & export.
+              {config.subheading}
             </p>
           </div>
 
@@ -170,14 +122,14 @@ export default function ShopByCategory({
             onClick={() => handleCardClick('packets')}
             className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#112D15] hover:text-[#8B712A] border-b border-[#C5A046]/60 hover:border-[#8B712A] pb-0.5 transition-colors cursor-pointer shrink-0"
           >
-            <span>Open Domestic Shop</span>
+            <span>{config.ctaLinkLabel}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* 4-Column Service Category Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {CATEGORY_ITEMS.map((cat, idx) => (
+          {config.items.map((cat, idx) => (
             <motion.button
               key={cat.id}
               type="button"

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Check,
@@ -13,17 +13,16 @@ import {
   MapPin,
 } from 'lucide-react';
 import {
-  FOUR_MAIN_SPICES,
-  GIFT_HAMPER_SIZES,
-  GIFT_QUANTITY_TIERS,
-  OCCASION_PRESETS,
   SLEEVE_THEMES,
+  GiftHamperConfig,
+  GIFT_HAMPER_EVENT,
+  giftHamperService,
   getTierDiscountPercent,
   getTierLabel,
 } from '../services/giftHamperService';
 import { GiftHamperSizeOption } from '../types/giftHamper';
 import { DomesticOrderItem } from '../types/domestic';
-import { UPI_CONFIG } from '../services/domesticService';
+import { domesticService, STORE_CONFIG_EVENT } from '../services/domesticService';
 
 interface GiftHamperSectionProps {
   onAddToCart?: (item: DomesticOrderItem) => void;
@@ -31,13 +30,6 @@ interface GiftHamperSectionProps {
   onOpenQuoteModal?: (grade?: string, pricePerKg?: number, country?: string) => void;
   standalone?: boolean;
 }
-
-const HAMPER_GALLERY = [
-  '/images/cardanova-gift-hamper-4spices.jpg',
-  '/images/cardamom-8.5mm.jpg',
-  '/images/pepper-hero-2.jpg',
-  '/images/cardamom-hero-1.jpg',
-];
 
 function formatShortDate(date: Date): string {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -49,24 +41,50 @@ export default function GiftHamperSection({
   onOpenQuoteModal,
   standalone = false,
 }: GiftHamperSectionProps) {
+  const [config, setConfig] = useState<GiftHamperConfig>(() =>
+    giftHamperService.getConfig()
+  );
+  const [storeConfig, setStoreConfig] = useState(() =>
+    domesticService.getStoreConfig()
+  );
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedSize, setSelectedSize] = useState<GiftHamperSizeOption>(GIFT_HAMPER_SIZES[1]); // Default 400g
+  const [selectedSizeId, setSelectedSizeId] = useState<string>(() => {
+    const initial = giftHamperService.getConfig();
+    return initial.sizes[1]?.id || initial.sizes[0]?.id || 'hamper-400g';
+  });
   const [quantity, setQuantity] = useState<number>(1);
   const [isCustomQty, setIsCustomQty] = useState<boolean>(false);
   const [customQtyInput, setCustomQtyInput] = useState<string>('15');
 
   // Optional sleeve personalization collapsed cleanly (no multi-step wizard!)
   const [showPersonalize, setShowPersonalize] = useState(false);
-  const [occasion, setOccasion] = useState('Happy Diwali');
-  const [subGreeting, setSubGreeting] = useState('Festival of Lights');
+  const [occasion, setOccasion] = useState(() => config.occasionPresets[0]?.label || 'Happy Diwali');
+  const [subGreeting, setSubGreeting] = useState(() => config.occasionPresets[0]?.sub || 'Festival of Lights');
   const [recipientName, setRecipientName] = useState('');
   const [customMessage, setCustomMessage] = useState('');
   const [selectedTheme, setSelectedTheme] = useState(SLEEVE_THEMES[0]);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
+  useEffect(() => {
+    const handleGiftUpdate = () => setConfig(giftHamperService.getConfig());
+    const handleStoreUpdate = () => setStoreConfig(domesticService.getStoreConfig());
+    window.addEventListener(GIFT_HAMPER_EVENT, handleGiftUpdate);
+    window.addEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
+    return () => {
+      window.removeEventListener(GIFT_HAMPER_EVENT, handleGiftUpdate);
+      window.removeEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
+    };
+  }, []);
+
+  const selectedSize: GiftHamperSizeOption =
+    config.sizes.find((s) => s.id === selectedSizeId) ||
+    config.sizes[1] ||
+    config.sizes[0];
+  const setSelectedSize = (opt: GiftHamperSizeOption) => setSelectedSizeId(opt.id);
+
   const safeQty = Math.max(1, Math.min(1000, quantity || 1));
-  const tierDiscountPercent = getTierDiscountPercent(safeQty);
-  const tierLabel = getTierLabel(safeQty);
+  const tierDiscountPercent = getTierDiscountPercent(safeQty, config.quantityTiers);
+  const tierLabel = getTierLabel(safeQty, config.quantityTiers);
   const discountedUnitPrice = Math.round(
     selectedSize.priceInr * (1 - tierDiscountPercent / 100)
   );
@@ -82,7 +100,7 @@ export default function GiftHamperSection({
   };
   const orderedDate = formatShortDate(now);
   const dispatchRange = `${formatShortDate(now)} – ${formatShortDate(addDays(1))}`;
-  const deliveryRange = `${formatShortDate(addDays(3))} – ${formatShortDate(addDays(5))}`;
+  const deliveryRange = `${formatShortDate(addDays(storeConfig.deliveryMinDays || 3))} – ${formatShortDate(addDays(storeConfig.deliveryMaxDays || 5))}`;
 
   const handleSelectPresetTier = (pieces: number) => {
     setIsCustomQty(false);
@@ -106,8 +124,10 @@ export default function GiftHamperSection({
     const next = Math.max(1, Math.min(1000, safeQty + delta));
     setQuantity(next);
     setCustomQtyInput(String(next));
-    setIsCustomQty(!GIFT_QUANTITY_TIERS.some((t) => t.pieces === next));
+    setIsCustomQty(!config.quantityTiers.some((t) => t.pieces === next));
   };
+
+  const primaryHamperImage = config.gallery[0] || '/images/cardanova-gift-hamper-4spices.jpg';
 
   const createOrderItem = (): DomesticOrderItem => ({
     productId: `gift-hamper-4spices-${selectedSize.id}`,
@@ -117,7 +137,7 @@ export default function GiftHamperSection({
     quantity: safeQty,
     unitPriceInr: discountedUnitPrice,
     totalPriceInr: orderTotal,
-    image: '/images/cardanova-gift-hamper-4spices.jpg',
+    image: primaryHamperImage,
     customLabel: showPersonalize
       ? {
           occasion: `${occasion}${subGreeting ? ` • ${subGreeting}` : ''}`.trim(),
@@ -180,14 +200,14 @@ export default function GiftHamperSection({
           <div className="lg:col-span-6 lg:sticky lg:top-28 space-y-4">
             <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-[#F5F5F7]">
               <img
-                src={HAMPER_GALLERY[activeImageIdx]}
+                src={config.gallery[activeImageIdx] || primaryHamperImage}
                 alt="4-in-1 Kerala Spice Gift Hamper"
                 className="w-full h-full object-cover object-center transition-all duration-300"
               />
             </div>
 
             <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
-              {HAMPER_GALLERY.map((imgUrl, idx) => (
+              {config.gallery.map((imgUrl, idx) => (
                 <button
                   key={imgUrl}
                   type="button"
@@ -252,7 +272,7 @@ export default function GiftHamperSection({
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {GIFT_HAMPER_SIZES.map((sizeOpt) => {
+                {config.sizes.map((sizeOpt) => {
                   const active = selectedSize.id === sizeOpt.id;
                   return (
                     <button
@@ -283,7 +303,7 @@ export default function GiftHamperSection({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {GIFT_QUANTITY_TIERS.map((tier) => {
+                {config.quantityTiers.map((tier) => {
                   const active = !isCustomQty && safeQty === tier.pieces;
                   return (
                     <button
@@ -394,7 +414,7 @@ export default function GiftHamperSection({
                   >
                     <div className="pt-4 space-y-3.5">
                       <div className="flex flex-wrap gap-1.5">
-                        {OCCASION_PRESETS.map((preset) => (
+                        {config.occasionPresets.map((preset) => (
                           <button
                             key={preset.label}
                             type="button"
@@ -502,7 +522,7 @@ export default function GiftHamperSection({
                   <Truck className="w-4 h-4 mx-auto text-[#112D15]" />
                   <p className="text-xs font-medium text-[#1D1D1F]">Free Shipping</p>
                   <p className="text-[11px] text-stone-400">
-                    Above ₹{UPI_CONFIG.freeShippingAboveInr.toLocaleString('en-IN')}
+                    Above ₹{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}
                   </p>
                 </div>
                 <div className="space-y-1">
@@ -557,7 +577,7 @@ export default function GiftHamperSection({
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {FOUR_MAIN_SPICES.map((spice) => (
+            {config.spices.map((spice) => (
               <div
                 key={spice.id}
                 className="rounded-2xl bg-[#F5F5F7] p-5 space-y-2"

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Package, Image as ImageIcon, MessageSquareQuote, Award, ArrowUpRight, Wifi, WifiOff, ShoppingBag } from 'lucide-react';
+import { Package, Image as ImageIcon, MessageSquareQuote, Award, ArrowUpRight, Wifi, WifiOff, ShoppingBag, Gift, LayoutGrid } from 'lucide-react';
 import { domesticService } from '../../services/domesticService';
+import { giftHamperService } from '../../services/giftHamperService';
+import { shopCategoriesService } from '../../services/shopCategoriesService';
 
 // In dev, link back to local server; in prod use configured env var
 const LIVE_SITE_URL = import.meta.env.DEV
@@ -19,10 +21,12 @@ interface Stats {
   certifications: number;
   orders: number;
   shopItems: number;
+  hamperSizes: number;
+  categoryCards: number;
 }
 
 export default function DashboardOverview({ onNavigateTab }: DashboardOverviewProps) {
-  const [stats, setStats]           = useState<Stats>({ products: 0, gallery: 0, quotes: 0, certifications: 0, orders: 0, shopItems: 0 });
+  const [stats, setStats]           = useState<Stats>({ products: 0, gallery: 0, quotes: 0, certifications: 0, orders: 0, shopItems: 0, hamperSizes: 0, categoryCards: 0 });
   const [recentQuotes, setRecentQuotes] = useState<any[]>([]);
   const [loading, setLoading]       = useState(true);
   const [connected, setConnected]   = useState<boolean | null>(null);
@@ -38,7 +42,11 @@ export default function DashboardOverview({ onNavigateTab }: DashboardOverviewPr
           supabase.from('domestic_orders').select('id', { count: 'exact', head: true }),
         ]);
 
-        const shopCount = domesticService.getProducts().length;
+        const [shopProds, hamperCfg, catCfg] = await Promise.all([
+          domesticService.syncProductsFromSupabase(),
+          giftHamperService.syncFromSupabase(),
+          shopCategoriesService.syncFromSupabase(),
+        ]);
 
         setStats({
           products: p.count ?? 0,
@@ -46,7 +54,9 @@ export default function DashboardOverview({ onNavigateTab }: DashboardOverviewPr
           quotes: q.count ?? 0,
           certifications: c.count ?? 0,
           orders: ord.count ?? 0,
-          shopItems: shopCount,
+          shopItems: shopProds.length,
+          hamperSizes: hamperCfg.sizes.length,
+          categoryCards: catCfg.items.length,
         });
 
         const { data: recent } = await supabase
@@ -66,12 +76,14 @@ export default function DashboardOverview({ onNavigateTab }: DashboardOverviewPr
   }, []);
 
   const metricCards = [
-    { id: 'orders',         label: 'Domestic Orders',    value: stats.orders,         icon: ShoppingBag,        color: 'from-amber-500/20 to-amber-500/5' },
-    { id: 'quotes',         label: 'Quote Requests',     value: stats.quotes,         icon: MessageSquareQuote, color: 'from-blue-500/20 to-blue-500/5' },
-    { id: 'shop',           label: 'Shop Packets',       value: stats.shopItems,      icon: ShoppingBag,        color: 'from-emerald-500/20 to-emerald-500/5' },
-    { id: 'products',       label: 'Bulk Export',        value: stats.products,       icon: Package,            color: 'from-[#C5A046]/20 to-[#DFBF6C]/10' },
-    { id: 'gallery',        label: 'Gallery Assets',     value: stats.gallery,        icon: ImageIcon,          color: 'from-purple-500/20 to-purple-500/5' },
-    { id: 'certifications', label: 'Certifications',     value: stats.certifications, icon: Award,              color: 'from-teal-500/20 to-teal-500/5' },
+    { id: 'orders',          label: 'Domestic Orders',    value: stats.orders,         icon: ShoppingBag,        color: 'from-amber-500/20 to-amber-500/5' },
+    { id: 'quotes',          label: 'Quote Requests',     value: stats.quotes,         icon: MessageSquareQuote, color: 'from-blue-500/20 to-blue-500/5' },
+    { id: 'shop',            label: 'Shop Packets',       value: stats.shopItems,      icon: ShoppingBag,        color: 'from-emerald-500/20 to-emerald-500/5' },
+    { id: 'gift-hampers',    label: 'Gift Hampers',       value: stats.hamperSizes,    icon: Gift,               color: 'from-rose-500/20 to-rose-500/5' },
+    { id: 'shop-categories', label: 'Shop Categories',    value: stats.categoryCards,  icon: LayoutGrid,         color: 'from-cyan-500/20 to-cyan-500/5' },
+    { id: 'products',        label: 'Bulk Export',        value: stats.products,       icon: Package,            color: 'from-[#C5A046]/20 to-[#DFBF6C]/10' },
+    { id: 'gallery',         label: 'Gallery Assets',     value: stats.gallery,        icon: ImageIcon,          color: 'from-purple-500/20 to-purple-500/5' },
+    { id: 'certifications',  label: 'Certifications',     value: stats.certifications, icon: Award,              color: 'from-teal-500/20 to-teal-500/5' },
   ];
 
   return (

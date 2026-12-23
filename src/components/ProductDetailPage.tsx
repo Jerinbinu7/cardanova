@@ -19,7 +19,7 @@ import {
   buildDefaultSpecifications,
 } from '../utils/productGallery';
 import { DomesticOrderItem, PackagingOption } from '../types/domestic';
-import { UPI_CONFIG, domesticService } from '../services/domesticService';
+import { domesticService, STORE_CONFIG_EVENT } from '../services/domesticService';
 
 interface ProductDetailPageProps {
   product: ProductDetailData;
@@ -31,11 +31,6 @@ interface ProductDetailPageProps {
 }
 
 function getCleanPackageTitle(pack: PackagingOption): string {
-  if (pack.id === 'pack-50g-bottle') return '50g Glass Bottle';
-  if (pack.id === 'pack-100g-box') return '100g Rigid Box';
-  if (pack.id === 'pack-250g-pouch') return '250g Zipper Pouch';
-  if (pack.id === 'pack-500g-pouch') return '500g Chef Pouch';
-  if (pack.id === 'pack-1kg-pouch') return '1kg Master Pouch';
   return pack.title;
 }
 
@@ -53,8 +48,24 @@ export default function ProductDetailPage({
 }: ProductDetailPageProps) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [allPacks, setAllPacks] = useState<PackagingOption[]>(() =>
+    domesticService.getPackagingOptions()
+  );
+  const [storeConfig, setStoreConfig] = useState(() =>
+    domesticService.getStoreConfig()
+  );
 
-  const allPacks = useMemo(() => domesticService.getPackagingOptions(), []);
+  useEffect(() => {
+    const handlePacks = () => setAllPacks(domesticService.getPackagingOptions());
+    const handleStore = () => setStoreConfig(domesticService.getStoreConfig());
+    window.addEventListener('cardanova_retail_products_updated', handlePacks);
+    window.addEventListener(STORE_CONFIG_EVENT, handleStore);
+    return () => {
+      window.removeEventListener('cardanova_retail_products_updated', handlePacks);
+      window.removeEventListener(STORE_CONFIG_EVENT, handleStore);
+    };
+  }, []);
+
   const otherPacks = useMemo(
     () => allPacks.filter((p) => p.id !== product.id).slice(0, 4),
     [allPacks, product.id]
@@ -82,7 +93,7 @@ export default function ProductDetailPage({
   const deliveryEstimate = useMemo(() => {
     const now = new Date();
     const cutoff = new Date(now);
-    cutoff.setHours(17, 0, 0, 0);
+    cutoff.setHours(storeConfig.dispatchCutoffHour || 17, 0, 0, 0);
     if (now >= cutoff) cutoff.setDate(cutoff.getDate() + 1);
     const diffMs = cutoff.getTime() - now.getTime();
     const hoursLeft = Math.floor(diffMs / (1000 * 60 * 60));
@@ -94,14 +105,17 @@ export default function ProductDetailPage({
       return next;
     };
 
+    const minD = storeConfig.deliveryMinDays || 3;
+    const maxD = storeConfig.deliveryMaxDays || 5;
+
     return {
       hoursLeft,
       minsLeft,
       ordered: formatShortDate(now),
       packed: `${formatShortDate(now)} – ${formatShortDate(addDays(now, 1))}`,
-      delivered: `${formatShortDate(addDays(now, 3))} – ${formatShortDate(addDays(now, 5))}`,
+      delivered: `${formatShortDate(addDays(now, minD))} – ${formatShortDate(addDays(now, maxD))}`,
     };
-  }, [product.id]);
+  }, [product.id, storeConfig.deliveryMinDays, storeConfig.deliveryMaxDays, storeConfig.dispatchCutoffHour]);
 
   const discountPercent = Math.round(
     ((product.originalPriceInr - product.priceInr) / product.originalPriceInr) * 100
@@ -134,13 +148,16 @@ export default function ProductDetailPage({
       priceInr: pack.priceInr,
       originalPriceInr: pack.originalPriceInr,
       image: pack.image,
-      gallery: getProductGallery(pack.id, pack.image),
-      highlights: [
-        'Single-Origin Idukki, Kerala',
-        'Flue-Cured Whole Green Pods',
-        'Aroma-Lock Preservation Seal',
-        pack.packagingType,
-      ],
+      gallery: getProductGallery(pack.id, pack.image, pack.gallery),
+      highlights:
+        pack.highlights && pack.highlights.length > 0
+          ? pack.highlights
+          : [
+              'Single-Origin Idukki, Kerala',
+              'Flue-Cured Whole Green Pods',
+              'Aroma-Lock Preservation Seal',
+              pack.packagingType,
+            ],
       specifications: buildDefaultSpecifications({
         weight: pack.weight,
         packagingFormat: pack.specs.format,
@@ -297,7 +314,7 @@ export default function ProductDetailPage({
               </div>
               <p className="text-xs text-stone-400 mt-1">
                 Inclusive of all taxes · Free pan-India shipping on orders above ₹
-                {UPI_CONFIG.freeShippingAboveInr.toLocaleString('en-IN')}
+                {storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}
               </p>
             </div>
 
@@ -389,7 +406,7 @@ export default function ProductDetailPage({
                 <div className="space-y-1">
                   <Truck className="w-4 h-4 mx-auto text-[#112D15]" />
                   <p className="text-xs font-medium text-[#1D1D1F]">Pan-India Shipping</p>
-                  <p className="text-[11px] text-stone-400">Free above ₹1,000</p>
+                  <p className="text-[11px] text-stone-400">Free above ₹{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}</p>
                 </div>
                 <div className="space-y-1">
                   <Smartphone className="w-4 h-4 mx-auto text-[#112D15]" />

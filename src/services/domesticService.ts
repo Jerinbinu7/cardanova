@@ -1,6 +1,12 @@
-import { RetailPacketProduct, DomesticOrder, PackagingOption, WeightVariant } from '../types/domestic';
+import { RetailPacketProduct, DomesticOrder, PackagingOption, WeightVariant, StoreConfig } from '../types/domestic';
 import { supabase } from '../lib/supabase';
 import { sendOrderNotificationEmail } from './emailNotificationService';
+import {
+  readLocalConfig,
+  writeLocalConfig,
+  fetchRemoteConfig,
+  saveRemoteConfig,
+} from './storefrontConfigService';
 
 export function getPackagingLabel(product?: RetailPacketProduct | null, variant?: WeightVariant | null): string {
   if (product?.id === 'pack-50g-bottle' || product?.name?.toLowerCase().includes('bottle') || variant?.packagingType === 'Bottle') {
@@ -21,7 +27,7 @@ export function getPackagingLabel(product?: RetailPacketProduct | null, variant?
 }
 
 
-export const UPI_CONFIG = {
+export const DEFAULT_STORE_CONFIG: StoreConfig = {
   vpa: 'cardanovaspices@icici', // Primary UPI VPA / ID
   payeeName: 'Cardanova Spices LLP',
   currency: 'INR',
@@ -29,7 +35,18 @@ export const UPI_CONFIG = {
   standardShippingFeeInr: 80,
   supportPhone: '+91 96568 66090',
   supportWhatsApp: '919656866090',
+  deliveryMinDays: 3,
+  deliveryMaxDays: 5,
+  dispatchCutoffHour: 17,
 };
+
+export const STORE_CONFIG_STORAGE_KEY = 'cardanova_store_config';
+export const STORE_CONFIG_EVENT = 'cardanova_store_settings_updated';
+export const RETAIL_PRODUCTS_EVENT = 'cardanova_retail_products_updated';
+const REMOTE_RETAIL_PRODUCTS_KEY = 'retail_products';
+const REMOTE_STORE_CONFIG_KEY = 'store_config';
+
+export const UPI_CONFIG: StoreConfig = { ...DEFAULT_STORE_CONFIG };
 
 export const NATURES_FINEST_PACKAGING_OPTIONS: PackagingOption[] = [
   {
@@ -315,11 +332,13 @@ export const domesticService = {
             subtitle: prod.tagline || fallback.subtitle,
             description: prod.description || fallback.description,
             badge: prod.gradeBadge || fallback.badge,
-            idealFor: fallback.idealFor,
+            idealFor: prod.idealFor || fallback.idealFor,
             priceInr: v.priceInr,
             originalPriceInr: v.originalPriceInr,
             inStock: prod.inStock && v.inStock,
             image: prod.image || fallback.image,
+            gallery: prod.gallery,
+            highlights: prod.highlights,
             specs: {
               format: prod.specs?.packaging || fallback.specs.format,
               sealing: fallback.specs.sealing,
@@ -336,6 +355,32 @@ export const domesticService = {
 
   getNaturesFinestProduct(): RetailPacketProduct {
     return NATURES_FINEST_PRODUCT;
+  },
+
+  getStoreConfig(): StoreConfig {
+    const stored = readLocalConfig<Partial<StoreConfig>>(STORE_CONFIG_STORAGE_KEY, {});
+    const merged: StoreConfig = { ...DEFAULT_STORE_CONFIG, ...stored };
+    // Keep UPI_CONFIG reference in sync for legacy consumers
+    Object.assign(UPI_CONFIG, merged);
+    return merged;
+  },
+
+  async saveStoreConfig(config: StoreConfig): Promise<{ synced: boolean; error?: string }> {
+    const merged: StoreConfig = { ...DEFAULT_STORE_CONFIG, ...config };
+    Object.assign(UPI_CONFIG, merged);
+    writeLocalConfig(STORE_CONFIG_STORAGE_KEY, STORE_CONFIG_EVENT, merged);
+    return saveRemoteConfig(REMOTE_STORE_CONFIG_KEY, merged);
+  },
+
+  async syncStoreConfigFromSupabase(): Promise<StoreConfig> {
+    const remote = await fetchRemoteConfig<Partial<StoreConfig>>(REMOTE_STORE_CONFIG_KEY);
+    if (remote && typeof remote === 'object') {
+      const merged: StoreConfig = { ...DEFAULT_STORE_CONFIG, ...remote };
+      Object.assign(UPI_CONFIG, merged);
+      writeLocalConfig(STORE_CONFIG_STORAGE_KEY, STORE_CONFIG_EVENT, merged);
+      return merged;
+    }
+    return this.getStoreConfig();
   },
 
   getProducts(): RetailPacketProduct[] {
@@ -359,10 +404,26 @@ export const domesticService = {
   saveProducts(products: RetailPacketProduct[]): void {
     try {
       localStorage.setItem('cardanova_retail_products', JSON.stringify(products));
-      window.dispatchEvent(new Event('cardanova_retail_products_updated'));
+      window.dispatchEvent(new Event(RETAIL_PRODUCTS_EVENT));
     } catch (e) {
       console.error('Failed to save retail products:', e);
     }
+  },
+
+  async saveProductsSynced(
+    products: RetailPacketProduct[]
+  ): Promise<{ synced: boolean; error?: string }> {
+    this.saveProducts(products);
+    return saveRemoteConfig(REMOTE_RETAIL_PRODUCTS_KEY, products);
+  },
+
+  async syncProductsFromSupabase(): Promise<RetailPacketProduct[]> {
+    const remote = await fetchRemoteConfig<RetailPacketProduct[]>(REMOTE_RETAIL_PRODUCTS_KEY);
+    if (Array.isArray(remote) && remote.length > 0) {
+      this.saveProducts(remote);
+      return remote;
+    }
+    return this.getProducts();
   },
 
   getProductById(id: string): RetailPacketProduct | undefined {

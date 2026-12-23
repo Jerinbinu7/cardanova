@@ -24,6 +24,8 @@ export interface PackagingOption {
   originalPriceInr: number;
   inStock: boolean;
   image: string;
+  gallery?: string[];
+  highlights?: string[];
   specs: {
     format: string;
     sealing: string;
@@ -40,6 +42,9 @@ export interface RetailPacketProduct {
   tagline: string;
   description: string;
   image: string;
+  gallery?: string[];
+  idealFor?: string;
+  highlights?: string[];
   colorTheme: 'emerald' | 'obsidian' | 'ivory' | 'sage';
   accentColor: string;
   variants: WeightVariant[];
@@ -54,6 +59,19 @@ export interface RetailPacketProduct {
   };
   inStock: boolean;
   featured?: boolean;
+}
+
+export interface StoreConfig {
+  vpa: string;
+  payeeName: string;
+  currency: string;
+  freeShippingAboveInr: number;
+  standardShippingFeeInr: number;
+  supportPhone: string;
+  supportWhatsApp: string;
+  deliveryMinDays: number;
+  deliveryMaxDays: number;
+  dispatchCutoffHour: number;
 }
 
 export interface CustomerShippingDetails {

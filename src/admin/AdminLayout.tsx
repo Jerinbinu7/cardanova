@@ -5,6 +5,7 @@ import {
   Home, Info, Award, Phone, MessageSquareQuote,
   Settings, LogOut, ExternalLink, Menu, X,
   Search as SearchIcon, Users, Shield, ShoppingBag,
+  Gift, LayoutGrid,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -31,6 +32,8 @@ import UsersManager         from './views/UsersManager';
 import SettingsManager      from './views/SettingsManager';
 import ShopManager          from './views/ShopManager';
 import OrdersManager        from './views/OrdersManager';
+import GiftHamperManager    from './views/GiftHamperManager';
+import ShopCategoriesManager from './views/ShopCategoriesManager';
 
 const ROLE_COLORS: Record<string, string> = {
   owner:  'bg-amber-950/60 text-amber-300 border-amber-500/40',
@@ -44,9 +47,11 @@ const NAV_ITEMS = [
   { id: 'orders',         label: 'Domestic Orders',    icon: ShoppingBag,        roles: ['owner','admin','editor'] },
   { id: 'quotes',         label: 'Quote Requests',     icon: MessageSquareQuote, roles: ['owner','admin','editor'] },
 
-  // ── Products ────────────────────────────────────────────────
-  { id: 'products',       label: 'Bulk Export',        icon: Package,            roles: ['owner','admin','editor'] },
+  // ── Storefront & Products ───────────────────────────────────
   { id: 'shop',           label: 'Shop Packets',       icon: ShoppingBag,        roles: ['owner','admin','editor'] },
+  { id: 'gift-hampers',   label: 'Gift Hampers',       icon: Gift,               roles: ['owner','admin','editor'] },
+  { id: 'shop-categories',label: 'Shop Categories',    icon: LayoutGrid,         roles: ['owner','admin','editor'] },
+  { id: 'products',       label: 'Bulk Export',        icon: Package,            roles: ['owner','admin','editor'] },
 
   // ── Pages ───────────────────────────────────────────────────
   { id: 'homepage',       label: 'Homepage',           icon: Home,               roles: ['owner','admin','editor'] },
@@ -137,9 +142,11 @@ export default function AdminLayout() {
       case 'dashboard':      return <DashboardOverview onNavigateTab={setActiveTab} />;
       case 'orders':         return <OrdersManager />;
       case 'quotes':         return <QuoteRequestsManager />;
-      // Products
-      case 'products':       return <ProductManager />;
+      // Storefront & Products
       case 'shop':           return <ShopManager />;
+      case 'gift-hampers':   return <GiftHamperManager />;
+      case 'shop-categories':return <ShopCategoriesManager />;
+      case 'products':       return <ProductManager />;
       // Pages
       case 'homepage':       return <HomepageManager />;
       case 'about':          return <AboutManager />;

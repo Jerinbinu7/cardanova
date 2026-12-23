@@ -1,4 +1,10 @@
 import { GiftHamperSizeOption, SpiceDetail } from '../types/giftHamper';
+import {
+  readLocalConfig,
+  writeLocalConfig,
+  fetchRemoteConfig,
+  saveRemoteConfig,
+} from './storefrontConfigService';
 
 export const FOUR_MAIN_SPICES: SpiceDetail[] = [
   {
@@ -146,20 +152,139 @@ export const GIFT_QUANTITY_TIERS: GiftQuantityTier[] = [
   { id: 'qty-50', pieces: 50, label: '50 pcs', sublabel: 'Corporate Pack', discountPercent: 20, badge: 'Best Value' },
 ];
 
-export function getTierDiscountPercent(pieces: number): number {
-  if (pieces >= 50) return 20;
-  if (pieces >= 25) return 16;
-  if (pieces >= 10) return 12;
-  if (pieces >= 5) return 8;
-  if (pieces >= 2) return 5;
+export interface GiftOccasionPreset {
+  label: string;
+  sub: string;
+}
+
+export interface GiftHamperConfig {
+  eyebrow: string;
+  heading: string;
+  subheading: string;
+  gallery: string[];
+  sizes: GiftHamperSizeOption[];
+  quantityTiers: GiftQuantityTier[];
+  spices: SpiceDetail[];
+  occasionPresets: GiftOccasionPreset[];
+}
+
+export const GIFT_HAMPER_STORAGE_KEY = 'cardanova_gift_hamper_config';
+export const GIFT_HAMPER_EVENT = 'cardanova_gift_hampers_updated';
+const REMOTE_KEY = 'gift_hamper_config';
+
+export const DEFAULT_HAMPER_GALLERY = [
+  '/images/cardanova-gift-hamper-4spices.jpg',
+  '/images/cardamom-8.5mm.jpg',
+  '/images/pepper-hero-2.jpg',
+  '/images/cardamom-hero-1.jpg',
+];
+
+export const DEFAULT_GIFT_HAMPER_CONFIG: GiftHamperConfig = {
+  eyebrow: 'Artisanal Festive & Corporate Collection',
+  heading: '4-in-1 Luxury Spice Gift Hamper',
+  subheading:
+    'Hand-rolled Ceylon cinnamon, Malabar black pepper, aromatic cloves & 8.0mm+ Idukki green cardamom.',
+  gallery: DEFAULT_HAMPER_GALLERY,
+  sizes: GIFT_HAMPER_SIZES,
+  quantityTiers: GIFT_QUANTITY_TIERS,
+  spices: FOUR_MAIN_SPICES,
+  occasionPresets: OCCASION_PRESETS,
+};
+
+export function getTierDiscountPercent(
+  pieces: number,
+  tiers: GiftQuantityTier[] = GIFT_QUANTITY_TIERS
+): number {
+  const sorted = [...tiers].sort((a, b) => b.pieces - a.pieces);
+  for (const tier of sorted) {
+    if (pieces >= tier.pieces) return tier.discountPercent;
+  }
   return 0;
 }
 
-export function getTierLabel(pieces: number): string {
-  if (pieces >= 50) return 'Corporate Grand Tier (50+ pcs)';
-  if (pieces >= 25) return 'Wedding & Event Tier (25–49 pcs)';
-  if (pieces >= 10) return 'Festive & Team Tier (10–24 pcs)';
-  if (pieces >= 5) return 'Family Pack Tier (5–9 pcs)';
-  if (pieces >= 2) return 'Duo Set Tier (2–4 pcs)';
-  return 'Single Gift Box (1 pc)';
+export function getTierLabel(
+  pieces: number,
+  tiers: GiftQuantityTier[] = GIFT_QUANTITY_TIERS
+): string {
+  const sorted = [...tiers].sort((a, b) => b.pieces - a.pieces);
+  const idx = sorted.findIndex((t) => pieces >= t.pieces);
+  if (idx === -1) return 'Single Gift Box (1 pc)';
+  const current = sorted[idx];
+  const higher = idx > 0 ? sorted[idx - 1] : null;
+  if (!higher) return `${current.sublabel} (${current.pieces}+ pcs)`;
+  if (current.pieces === 1 && higher.pieces === 2) return `${current.sublabel} (1 pc)`;
+  return `${current.sublabel} (${current.pieces}–${higher.pieces - 1} pcs)`;
 }
+
+export const giftHamperService = {
+  getConfig(): GiftHamperConfig {
+    const stored = readLocalConfig<Partial<GiftHamperConfig>>(
+      GIFT_HAMPER_STORAGE_KEY,
+      {}
+    );
+    return {
+      ...DEFAULT_GIFT_HAMPER_CONFIG,
+      ...stored,
+      gallery:
+        Array.isArray(stored.gallery) && stored.gallery.length > 0
+          ? stored.gallery
+          : DEFAULT_GIFT_HAMPER_CONFIG.gallery,
+      sizes:
+        Array.isArray(stored.sizes) && stored.sizes.length > 0
+          ? stored.sizes
+          : DEFAULT_GIFT_HAMPER_CONFIG.sizes,
+      quantityTiers:
+        Array.isArray(stored.quantityTiers) && stored.quantityTiers.length > 0
+          ? stored.quantityTiers
+          : DEFAULT_GIFT_HAMPER_CONFIG.quantityTiers,
+      spices:
+        Array.isArray(stored.spices) && stored.spices.length > 0
+          ? stored.spices
+          : DEFAULT_GIFT_HAMPER_CONFIG.spices,
+      occasionPresets:
+        Array.isArray(stored.occasionPresets) && stored.occasionPresets.length > 0
+          ? stored.occasionPresets
+          : DEFAULT_GIFT_HAMPER_CONFIG.occasionPresets,
+    };
+  },
+
+  async saveConfig(
+    config: GiftHamperConfig
+  ): Promise<{ synced: boolean; error?: string }> {
+    writeLocalConfig(GIFT_HAMPER_STORAGE_KEY, GIFT_HAMPER_EVENT, config);
+    return saveRemoteConfig(REMOTE_KEY, config);
+  },
+
+  async syncFromSupabase(): Promise<GiftHamperConfig> {
+    const remote = await fetchRemoteConfig<Partial<GiftHamperConfig>>(REMOTE_KEY);
+    if (remote && typeof remote === 'object') {
+      const merged: GiftHamperConfig = {
+        ...DEFAULT_GIFT_HAMPER_CONFIG,
+        ...remote,
+        gallery:
+          Array.isArray(remote.gallery) && remote.gallery.length > 0
+            ? remote.gallery
+            : DEFAULT_GIFT_HAMPER_CONFIG.gallery,
+        sizes:
+          Array.isArray(remote.sizes) && remote.sizes.length > 0
+            ? remote.sizes
+            : DEFAULT_GIFT_HAMPER_CONFIG.sizes,
+        quantityTiers:
+          Array.isArray(remote.quantityTiers) && remote.quantityTiers.length > 0
+            ? remote.quantityTiers
+            : DEFAULT_GIFT_HAMPER_CONFIG.quantityTiers,
+        spices:
+          Array.isArray(remote.spices) && remote.spices.length > 0
+            ? remote.spices
+            : DEFAULT_GIFT_HAMPER_CONFIG.spices,
+        occasionPresets:
+          Array.isArray(remote.occasionPresets) && remote.occasionPresets.length > 0
+            ? remote.occasionPresets
+            : DEFAULT_GIFT_HAMPER_CONFIG.occasionPresets,
+      };
+      writeLocalConfig(GIFT_HAMPER_STORAGE_KEY, GIFT_HAMPER_EVENT, merged);
+      return merged;
+    }
+    return this.getConfig();
+  },
+};
