@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Check,
@@ -11,6 +11,7 @@ import {
   Clock,
   ShoppingBag,
   MapPin,
+  Play,
 } from 'lucide-react';
 import {
   SLEEVE_THEMES,
@@ -129,6 +130,31 @@ export default function GiftHamperSection({
 
   const primaryHamperImage = config.gallery[0] || '/images/cardanova-gift-hamper-4spices.jpg';
 
+  const mediaItems = useMemo(() => {
+    const images = config.gallery
+      .filter(Boolean)
+      .slice(0, config.videoUrl?.trim() ? 5 : 6)
+      .map((url) => ({ type: 'image' as const, url, poster: undefined as string | undefined }));
+
+    const trimmedVideo = config.videoUrl?.trim();
+    if (trimmedVideo) {
+      const videoItem = {
+        type: 'video' as const,
+        url: trimmedVideo,
+        poster: config.videoPosterUrl?.trim() || images[0]?.url || primaryHamperImage,
+      };
+      const firstImage = images[0];
+      return [
+        ...(firstImage ? [firstImage] : []),
+        videoItem,
+        ...images.slice(1),
+      ].slice(0, 6);
+    }
+    return images.slice(0, 6);
+  }, [config.gallery, config.videoUrl, config.videoPosterUrl, primaryHamperImage]);
+
+  const activeMedia = mediaItems[activeImageIdx] || mediaItems[0];
+
   const createOrderItem = (): DomesticOrderItem => ({
     productId: `gift-hamper-4spices-${selectedSize.id}`,
     productName: `4-in-1 Kerala Spice Gift Hamper (${selectedSize.title})`,
@@ -198,35 +224,71 @@ export default function GiftHamperSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* ── LEFT: Clean Product Photo + Bottom Thumbnails ── */}
           <div className="lg:col-span-6 lg:sticky lg:top-28 space-y-4">
-            <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-[#F5F5F7]">
-              <img
-                src={config.gallery[activeImageIdx] || primaryHamperImage}
-                alt="4-in-1 Kerala Spice Gift Hamper"
-                className="w-full h-full object-cover object-center transition-all duration-300"
-              />
+            <div
+              className={`relative w-full overflow-hidden rounded-3xl ${
+                activeMedia?.type === 'video'
+                  ? 'aspect-[9/16] max-w-[360px] mx-auto bg-black'
+                  : 'aspect-square bg-[#F5F5F7]'
+              }`}
+            >
+              {activeMedia?.type === 'video' ? (
+                <video
+                  key={activeMedia.url}
+                  src={activeMedia.url}
+                  poster={activeMedia.poster}
+                  controls
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover object-center bg-black"
+                />
+              ) : (
+                <img
+                  src={activeMedia?.url || primaryHamperImage}
+                  alt="4-in-1 Kerala Spice Gift Hamper"
+                  className="w-full h-full object-cover object-center transition-all duration-300"
+                />
+              )}
             </div>
 
-            <div className="grid grid-cols-4 gap-2.5 sm:gap-3">
-              {config.gallery.map((imgUrl, idx) => (
-                <button
-                  key={imgUrl}
-                  type="button"
-                  onClick={() => setActiveImageIdx(idx)}
-                  onMouseEnter={() => setActiveImageIdx(idx)}
-                  className={`aspect-square rounded-xl overflow-hidden bg-[#F5F5F7] transition-all cursor-pointer ${
-                    activeImageIdx === idx
-                      ? 'ring-2 ring-[#112D15] ring-offset-2 opacity-100'
-                      : 'opacity-60 hover:opacity-100'
-                  }`}
-                  aria-label={`Preview hamper image ${idx + 1}`}
-                >
-                  <img
-                    src={imgUrl}
-                    alt={`Gift hamper view ${idx + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              ))}
+            <div className="grid grid-cols-6 gap-2 sm:gap-2.5 items-start">
+              {mediaItems.map((item, idx) => {
+                const isVideo = item.type === 'video';
+                const isActive = activeImageIdx === idx;
+                return (
+                  <div key={`${item.type}-${item.url}-${idx}`} className="flex flex-col items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveImageIdx(idx)}
+                      onMouseEnter={isVideo ? undefined : () => setActiveImageIdx(idx)}
+                      className={`relative w-full aspect-square rounded-xl overflow-hidden bg-[#F5F5F7] transition-all cursor-pointer ${
+                        isActive
+                          ? 'ring-2 ring-[#112D15] ring-offset-2 opacity-100'
+                          : 'opacity-70 hover:opacity-100'
+                      }`}
+                      aria-label={isVideo ? 'Play hamper product video' : `Preview hamper image ${idx + 1}`}
+                    >
+                      <img
+                        src={isVideo ? (item.poster || primaryHamperImage) : item.url}
+                        alt={isVideo ? 'Gift hamper video preview' : `Gift hamper view ${idx + 1}`}
+                        className={`w-full h-full object-cover ${isVideo ? 'brightness-75' : ''}`}
+                      />
+                      {isVideo && (
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 text-[#112D15] flex items-center justify-center shadow-md">
+                            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                          </span>
+                        </span>
+                      )}
+                    </button>
+                    {isVideo && (
+                      <span className="text-[9px] font-semibold tracking-wider uppercase text-stone-500">
+                        Video
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

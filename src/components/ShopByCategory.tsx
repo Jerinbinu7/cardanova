@@ -2,12 +2,8 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  Truck,
-  ShieldCheck,
   Leaf,
-  Package,
   Gift,
-  Sparkles,
   Clock,
   Globe2,
 } from 'lucide-react';
@@ -81,28 +77,6 @@ export default function ShopByCategory({
       className="relative bg-[#FAF8F5] text-[#112D15] pt-8 pb-12 sm:pt-12 sm:pb-16 border-b border-stone-200/80 scroll-mt-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-        {/* India-First Trust Strip */}
-        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 pb-7 mb-7 border-b border-stone-200/80 text-[11px] sm:text-xs font-medium text-stone-600">
-          <div className="inline-flex items-center gap-2">
-            <Truck className="w-3.5 h-3.5 text-[#8B712A] shrink-0" />
-            <span>
-              Free Pan-India Shipping above ₹{storeConfig.freeShippingAboveInr.toLocaleString('en-IN')}
-            </span>
-          </div>
-          <div className="inline-flex items-center gap-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#8B712A] shrink-0" />
-            <span>Direct UPI Checkout</span>
-          </div>
-          <div className="inline-flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#8B712A] shrink-0" />
-            <span>100% Single-Origin Idukki, Kerala</span>
-          </div>
-          <div className="hidden md:inline-flex items-center gap-2">
-            <Package className="w-3.5 h-3.5 text-[#8B712A] shrink-0" />
-            <span>Retail Packs, Custom Gifts & Wholesale</span>
-          </div>
-        </div>
-
         {/* Section Heading */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7 sm:mb-9">
           <div>

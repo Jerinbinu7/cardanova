@@ -7,8 +7,8 @@ interface FileUploadProps {
   label?: string;
   /** Already-uploaded file URL (for editing) */
   currentUrl?: string | null;
-  /** 'image' | 'pdf' | 'both' */
-  accept?: 'image' | 'pdf' | 'both';
+  /** 'image' | 'video' | 'pdf' | 'both' */
+  accept?: 'image' | 'video' | 'pdf' | 'both';
   /** Allow multiple files */
   multiple?: boolean;
   /** Called with the raw File(s) ready to be uploaded */
@@ -27,6 +27,7 @@ interface FileUploadProps {
 
 const ACCEPT_MAP = {
   image: 'image/jpeg,image/png,image/webp,image/gif',
+  video: 'video/mp4,video/webm,video/quicktime',
   pdf:   'application/pdf',
   both:  'image/jpeg,image/png,image/webp,image/gif,application/pdf',
 };
@@ -55,6 +56,7 @@ export default function FileUpload({
     if (!files.length) return;
     const valid = files.filter((f) => {
       if (accept === 'image') return f.type.startsWith('image/');
+      if (accept === 'video') return f.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name);
       if (accept === 'pdf') return f.type === 'application/pdf';
       return f.type.startsWith('image/') || f.type === 'application/pdf';
     });

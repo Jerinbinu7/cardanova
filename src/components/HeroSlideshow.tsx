@@ -160,7 +160,7 @@ export default function HeroSlideshow({ onOpenQuoteModal, onNavigateToGifting, o
       ref={heroRef}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative min-h-[82vh] sm:min-h-[86vh] w-full overflow-hidden bg-[#071309] text-[#FAF8F5] flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-20 select-none sm:select-auto"
+      className="relative min-h-screen min-h-[100svh] w-full overflow-hidden bg-[#071309] text-[#FAF8F5] flex flex-col justify-center pt-24 sm:pt-28 pb-16 sm:pb-20 select-none sm:select-auto"
       aria-label="Hero slideshow — Premium Cardanova Spices"
     >
       {/* ── Background Slideshow ─────────────────────────── */}
