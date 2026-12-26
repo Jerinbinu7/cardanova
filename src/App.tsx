@@ -31,6 +31,9 @@ import WhatsAppButton from './components/WhatsAppButton';
 import QuoteModal from './components/QuoteModal';
 import CartDrawer from './components/CartDrawer';
 import UpiCheckoutModal from './components/UpiCheckoutModal';
+import CustomerAuthModal from './components/CustomerAuthModal';
+import AccountDrawer from './components/AccountDrawer';
+import { useAuth } from './contexts/AuthContext';
 import { DomesticOrderItem, WeightOption, CustomGiftLabel } from './types/domestic';
 import { ProductDetailData } from './utils/productGallery';
 import {
@@ -194,6 +197,9 @@ export default function App() {
   const [cartItems, setCartItems] = useState<DomesticOrderItem[]>(() => getCartItems());
   const [isUpiCheckoutOpen, setIsUpiCheckoutOpen] = useState(false);
   const [checkoutItems, setCheckoutItems] = useState<DomesticOrderItem[]>([]);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAccountDrawerOpen, setIsAccountDrawerOpen] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     const handleCartSync = () => {
@@ -412,6 +418,14 @@ export default function App() {
           onOpenQuoteModal={handleOpenQuoteModal}
           cartCount={cartItems.reduce((acc, item) => acc + item.quantity, 0)}
           onOpenCart={() => setIsCartOpen(true)}
+          userEmail={user?.email ?? null}
+          onOpenAccount={() => {
+            if (user) {
+              setIsAccountDrawerOpen(true);
+            } else {
+              setIsAuthModalOpen(true);
+            }
+          }}
         />
 
         {/* Dynamic Page Routing View */}
@@ -607,6 +621,19 @@ export default function App() {
           onClose={() => setIsUpiCheckoutOpen(false)}
           orderItems={checkoutItems}
           onOrderSuccess={handleOrderSuccess}
+        />
+
+        {/* Optional Passwordless Customer Login (Email OTP) */}
+        <CustomerAuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+        />
+
+        {/* Customer Account Drawer (Order History & Saved Address) */}
+        <AccountDrawer
+          isOpen={isAccountDrawerOpen}
+          onClose={() => setIsAccountDrawerOpen(false)}
+          user={user}
         />
       </motion.div>
       </>} />

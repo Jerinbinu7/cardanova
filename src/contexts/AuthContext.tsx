@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { getUserRole, signIn, signOut } from '../lib/auth';
+import { setActiveCartUser } from '../services/cartService';
 import type { UserRole } from '../types/database';
 
 // ─── Context Shape ─────────────────────────────────────────────────────────────
@@ -32,10 +33,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Initial session check
     supabase.auth.getSession().then(({ data }) => {
+      const initialUser = data.session?.user ?? null;
       setSession(data.session);
-      setUser(data.session?.user ?? null);
-      if (data.session?.user) {
-        loadRole(data.session.user.id).finally(() => setLoading(false));
+      setUser(initialUser);
+      setActiveCartUser(initialUser?.id ?? null);
+      if (initialUser) {
+        loadRole(initialUser.id).finally(() => setLoading(false));
       } else {
         setLoading(false);
       }
@@ -43,10 +46,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Subscribe to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      const nextUser = newSession?.user ?? null;
       setSession(newSession);
-      setUser(newSession?.user ?? null);
-      if (newSession?.user) {
-        loadRole(newSession.user.id);
+      setUser(nextUser);
+      setActiveCartUser(nextUser?.id ?? null);
+      if (nextUser) {
+        loadRole(nextUser.id);
       } else {
         setRole(null);
       }

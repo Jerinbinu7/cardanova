@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { User } from 'lucide-react';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import MagneticButton from './MagneticButton';
 import TranslateHint from './TranslateHint';
@@ -11,9 +12,19 @@ interface HeaderProps {
   onOpenQuoteModal: (grade?: string) => void;
   cartCount?: number;
   onOpenCart?: () => void;
+  userEmail?: string | null;
+  onOpenAccount?: () => void;
 }
 
-export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cartCount = 0, onOpenCart }: HeaderProps) {
+export default function Header({
+  activeTab,
+  setActiveTab,
+  onOpenQuoteModal,
+  cartCount = 0,
+  onOpenCart,
+  userEmail,
+  onOpenAccount,
+}: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [customLogoUrl, setCustomLogoUrl] = useState<string | null>(null);
@@ -190,6 +201,24 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
             <TranslateHint />
           </div>
 
+          {/* Customer Account / Sign In */}
+          {onOpenAccount && (
+            <button
+              onClick={onOpenAccount}
+              aria-label={userEmail ? `Account (${userEmail})` : 'Sign in with email code'}
+              title={userEmail ? `Signed in as ${userEmail}` : 'Sign in (optional)'}
+              className="ml-1 shrink-0 relative flex items-center justify-center h-9 w-9 rounded-full border border-[#C5A046]/40 bg-[#112D15]/60 text-[#FAF8F5] hover:border-[#C5A046] hover:bg-[#112D15] transition-all cursor-pointer"
+            >
+              <User className="w-4 h-4 text-[#C5A046]" />
+              {userEmail && (
+                <span
+                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border border-[#071309]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )}
+
           {/* CTA */}
           <MagneticButton
             as="button"
@@ -227,6 +256,23 @@ export default function Header({ activeTab, setActiveTab, onOpenQuoteModal, cart
 
           {/* Translate hint — mobile */}
           <TranslateHint />
+
+          {/* Customer Account / Sign In — mobile */}
+          {onOpenAccount && (
+            <button
+              onClick={onOpenAccount}
+              aria-label={userEmail ? `Account (${userEmail})` : 'Sign in with email code'}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#C5A046]/40 bg-[#112D15]/60 text-[#FAF8F5] hover:border-[#C5A046] transition-all cursor-pointer"
+            >
+              <User className="w-4 h-4 text-[#C5A046]" />
+              {userEmail && (
+                <span
+                  className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border border-[#071309]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )}
 
           <button
             className="flex h-10 w-10 items-center justify-center rounded-full border border-[#A18637]/30 bg-[#112D15]/60 backdrop-blur-sm text-[#FAF8F5] transition-colors hover:border-[#C5A046]/60 cursor-pointer active:scale-95"

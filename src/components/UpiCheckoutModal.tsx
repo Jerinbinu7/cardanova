@@ -18,6 +18,8 @@ import {
 import { DomesticOrderItem, CustomerShippingDetails, DomesticOrder } from '../types/domestic';
 import { UPI_CONFIG, domesticService } from '../services/domesticService';
 import { sendCancellationEmail } from '../services/emailNotificationService';
+import { useAuth } from '../contexts/AuthContext';
+import { customerAuthService } from '../services/customerAuthService';
 
 interface UpiCheckoutModalProps {
   isOpen: boolean;
@@ -48,6 +50,7 @@ export default function UpiCheckoutModal({
   const [currentOrder, setCurrentOrder] = useState<DomesticOrder | null>(null);
   const [cancelConfirm, setCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const { user } = useAuth();
 
   // Form state
   const [shipping, setShipping] = useState<CustomerShippingDetails>({
@@ -73,12 +76,37 @@ export default function UpiCheckoutModal({
       setStep('details');
       setUtrInput('');
       setFormErrors({});
+
+      // Auto-fill saved shipping address & email when a customer is signed in
+      let prefill = shipping;
+      if (user) {
+        const saved = customerAuthService.getSavedShipping(
+          user.id,
+          user.email,
+          user.user_metadata
+        );
+        if (saved) {
+          prefill = {
+            ...shipping,
+            ...saved,
+            fullName: saved.fullName || shipping.fullName,
+            phone: saved.phone || shipping.phone,
+            email: saved.email || user.email || shipping.email,
+            addressLine: saved.addressLine || shipping.addressLine,
+            city: saved.city || shipping.city,
+            state: saved.state || shipping.state,
+            pincode: saved.pincode || shipping.pincode,
+          };
+          setShipping(prefill);
+        }
+      }
+
       // Generate initial order reference
       const initialOrderNumber = domesticService.generateOrderNumber();
       setCurrentOrder({
         orderNumber: initialOrderNumber,
         items: orderItems,
-        customer: shipping,
+        customer: prefill,
         totalAmountInr: subtotal,
         shippingFeeInr: shippingFee,
         finalAmountInr: finalTotal,
@@ -87,7 +115,7 @@ export default function UpiCheckoutModal({
         orderStatus: 'received',
       });
     }
-  }, [isOpen, orderItems]);
+  }, [isOpen, orderItems, user]);
 
   const validateForm = (): boolean => {
     const errors: Partial<Record<keyof CustomerShippingDetails, string>> = {};

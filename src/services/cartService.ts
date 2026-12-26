@@ -1,6 +1,28 @@
 import { DomesticOrderItem, WeightOption, CustomGiftLabel } from '../types/domestic';
 
-const CART_STORAGE_KEY = 'cardanova_shop_cart';
+const GUEST_CART_KEY = 'cardanova_shop_cart';
+const USER_CART_PREFIX = 'cardanova_shop_cart_user_';
+
+let activeCartUserId: string | null = null;
+
+function getCartStorageKey(): string {
+  return activeCartUserId ? `${USER_CART_PREFIX}${activeCartUserId}` : GUEST_CART_KEY;
+}
+
+/**
+ * Switches the active cart namespace whenever the user signs in, signs out,
+ * or switches accounts, and notifies all listeners immediately.
+ */
+export function setActiveCartUser(userId: string | null): DomesticOrderItem[] {
+  const nextId = userId || null;
+  if (activeCartUserId === nextId) return getCartItems();
+  activeCartUserId = nextId;
+  const items = getCartItems();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('cardanova_cart_updated', { detail: items }));
+  }
+  return items;
+}
 
 function areLabelsEqual(a?: CustomGiftLabel, b?: CustomGiftLabel): boolean {
   if (!a && !b) return true;
@@ -11,7 +33,7 @@ function areLabelsEqual(a?: CustomGiftLabel, b?: CustomGiftLabel): boolean {
 export function getCartItems(): DomesticOrderItem[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = localStorage.getItem(getCartStorageKey());
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -21,7 +43,7 @@ export function getCartItems(): DomesticOrderItem[] {
 export function saveCartItems(items: DomesticOrderItem[]) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(getCartStorageKey(), JSON.stringify(items));
     window.dispatchEvent(new CustomEvent('cardanova_cart_updated', { detail: items }));
   } catch (e) {
     console.warn('Failed to save cart:', e);
