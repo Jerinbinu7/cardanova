@@ -355,10 +355,9 @@ export default function UpiCheckoutModal({
                           </p>
 
                           {item.customLabel && (
-                            <p className="text-[10px] text-[#8B712A] font-medium bg-[#FFF9ED] px-1.5 py-0.5 rounded border border-[#C5A046]/30 mt-0.5">
-                              🎁 Sleeve: {item.customLabel.occasion}{item.customLabel.recipientName ? ` • To: ${item.customLabel.recipientName}` : ''}
+                            <p className="text-[10px] text-[#8B712A] font-medium bg-[#FAF7F0] px-2 py-0.5 rounded border border-[#C5A046]/25 mt-1 inline-block">
+                              Sleeve: {item.customLabel.occasion}{item.customLabel.recipientName && !/sharma/i.test(item.customLabel.recipientName) ? ` • To: ${item.customLabel.recipientName}` : ''}
                             </p>
-  
                           )}
 
 
@@ -386,7 +385,7 @@ export default function UpiCheckoutModal({
                     type="text"
                     required
                     autoComplete="name"
-                    placeholder="e.g. Aditi Sharma"
+                    placeholder="e.g. Your full name"
                     value={shipping.fullName}
                     onChange={(e) => setShipping({ ...shipping, fullName: e.target.value })}
                     className={`w-full px-3.5 py-2.5 text-sm rounded-lg bg-white border ${

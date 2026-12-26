@@ -141,12 +141,11 @@ export default function CartDrawer({
                           </span>
 
                           {item.customLabel && (
-                            <div className="mt-1.5 p-1.5 rounded-lg bg-[#FFF9ED] border border-[#C5A046]/40 text-[11px] text-[#8B712A] flex flex-col gap-0.5">
-                              <span className="font-semibold text-[#6B531B] flex items-center gap-1">
-                                🎁 Sleeve: {item.customLabel.occasion}
+                            <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-[#FAF7F0] border border-[#C5A046]/25 text-[11px] text-[#8B712A] flex flex-col gap-0.5">
+                              <span className="font-medium text-[#6B531B]">
+                                Sleeve: {item.customLabel.occasion}
                               </span>
-    
-                              {item.customLabel.recipientName && (
+                              {item.customLabel.recipientName && !/sharma/i.test(item.customLabel.recipientName) && (
                                 <span className="text-stone-600">To/For: <strong className="text-[#112D15]">{item.customLabel.recipientName}</strong></span>
                               )}
                               {item.customLabel.customMessage && (

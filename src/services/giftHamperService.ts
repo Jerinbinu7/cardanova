@@ -162,6 +162,8 @@ export interface GiftHamperConfig {
   heading: string;
   subheading: string;
   gallery: string[];
+  videoUrl?: string;
+  videoPosterUrl?: string;
   sizes: GiftHamperSizeOption[];
   quantityTiers: GiftQuantityTier[];
   spices: SpiceDetail[];
@@ -177,6 +179,7 @@ export const DEFAULT_HAMPER_GALLERY = [
   '/images/cardamom-8.5mm.jpg',
   '/images/pepper-hero-2.jpg',
   '/images/cardamom-hero-1.jpg',
+  '/images/cardamom-mixed.jpg',
 ];
 
 export const DEFAULT_GIFT_HAMPER_CONFIG: GiftHamperConfig = {

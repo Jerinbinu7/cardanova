@@ -11,6 +11,7 @@ import {
   Sparkles,
   ToggleLeft,
   ToggleRight,
+  Video,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -35,6 +36,7 @@ export default function GiftHamperManager() {
   const [activeTab, setActiveTab] = useState<TabKey>('sizes');
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [newImageUrl, setNewImageUrl] = useState('');
 
   useEffect(() => {
@@ -160,6 +162,25 @@ export default function GiftHamperManager() {
     }
   };
 
+  const handleVideoUpload = async (files: File[]) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    setVideoUploadProgress(10);
+    try {
+      const url = await uploadFile('products', 'gift-hampers', file, (pct) => {
+        setVideoUploadProgress(Math.max(10, Math.min(99, Math.round(pct))));
+      });
+      setConfig((prev) => ({ ...prev, videoUrl: url }));
+      setVideoUploadProgress(100);
+      toast.success('Hamper video uploaded! Click Save Changes to publish.');
+      setTimeout(() => setVideoUploadProgress(0), 1000);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown upload error';
+      toast.error(`Video upload failed: ${message}`);
+      setVideoUploadProgress(0);
+    }
+  };
+
   const addGalleryUrl = () => {
     const trimmed = newImageUrl.trim();
     if (!trimmed) return;
@@ -205,7 +226,7 @@ export default function GiftHamperManager() {
   const tabs: { id: TabKey; label: string; icon: React.ReactNode }[] = [
     { id: 'sizes', label: `Box Sizes (${config.sizes.length})`, icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'tiers', label: `Quantity Discounts (${config.quantityTiers.length})`, icon: <Percent className="w-3.5 h-3.5" /> },
-    { id: 'gallery', label: `Gallery Photos (${config.gallery.length})`, icon: <ImageIcon className="w-3.5 h-3.5" /> },
+    { id: 'gallery', label: `Gallery & Video (${Math.min(6, config.gallery.length + (config.videoUrl ? 1 : 0))}/6)`, icon: <ImageIcon className="w-3.5 h-3.5" /> },
     { id: 'spices', label: 'Spices & Occasions', icon: <Sparkles className="w-3.5 h-3.5" /> },
   ];
 
@@ -447,53 +468,130 @@ export default function GiftHamperManager() {
         </div>
       )}
 
-      {/* ── Tab 3: Gallery Photos ── */}
+      {/* ── Tab 3: Gallery Photos & Video ── */}
       {activeTab === 'gallery' && (
-        <div className="bg-[#0D2012]/80 border border-[#C5A046]/20 rounded-2xl p-5 space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {config.gallery.map((url, idx) => (
-              <div key={`${url}-${idx}`} className="relative group aspect-square rounded-xl overflow-hidden border border-[#C5A046]/30 bg-black/40">
-                <img src={url} alt={`Hamper ${idx + 1}`} className="w-full h-full object-cover" />
-                {idx === 0 && (
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#C5A046] text-[#071309] text-[10px] font-bold">
-                    Primary
-                  </span>
-                )}
+        <div className="space-y-5">
+          {/* Slot #2: Product Video */}
+          <div className="bg-[#0D2012]/80 border border-[#C5A046]/25 rounded-2xl p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm uppercase tracking-wider text-[#C5A046] font-medium flex items-center gap-2">
+                  <Video className="w-4 h-4" />
+                  Product Video (Slot #2)
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  Shown as the 2nd thumbnail with a play button in the 6-item hamper gallery.
+                </p>
+              </div>
+              {config.videoUrl && (
                 <button
                   type="button"
-                  onClick={() => removeGalleryImage(idx)}
-                  className="absolute top-2 right-2 p-1.5 rounded-full bg-red-900/90 text-white hover:bg-red-700 cursor-pointer"
-                  title="Remove image"
+                  onClick={() => setConfig({ ...config, videoUrl: '', videoPosterUrl: '' })}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
+                  Remove Video
                 </button>
+              )}
+            </div>
+
+            {config.videoUrl && (
+              <div className="rounded-xl overflow-hidden border border-[#C5A046]/30 bg-black max-w-[240px] aspect-[9/16]">
+                <video
+                  src={config.videoUrl}
+                  poster={config.videoPosterUrl || config.gallery[0]}
+                  controls
+                  className="w-full h-full object-cover"
+                />
               </div>
-            ))}
-          </div>
+            )}
 
-          <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <input
-              className={inputClass + ' flex-1'}
-              value={newImageUrl}
-              placeholder="Paste image URL (e.g. /images/cardanova-gift-hamper-4spices.jpg)"
-              onChange={(e) => setNewImageUrl(e.target.value)}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className={labelClass}>Video URL (MP4 / WebM)</label>
+                <input
+                  className={inputClass}
+                  value={config.videoUrl || ''}
+                  placeholder="https://... or /videos/gift-hamper.mp4"
+                  onChange={(e) => setConfig({ ...config, videoUrl: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Video Thumbnail / Poster URL (Optional)</label>
+                <input
+                  className={inputClass}
+                  value={config.videoPosterUrl || ''}
+                  placeholder="Defaults to primary hamper image"
+                  onChange={(e) => setConfig({ ...config, videoPosterUrl: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <FileUpload
+              label="Or Upload Hamper Video File"
+              accept="video"
+              multiple={false}
+              onFiles={handleVideoUpload}
+              progress={videoUploadProgress}
             />
-            <button
-              type="button"
-              onClick={addGalleryUrl}
-              className="px-4 py-2 rounded-xl border border-[#C5A046]/40 bg-[#C5A046]/15 text-[#C5A046] hover:bg-[#C5A046]/25 text-xs font-semibold cursor-pointer shrink-0"
-            >
-              + Add URL
-            </button>
           </div>
 
-          <FileUpload
-            label="Or Upload Multiple Hamper Photos at Once"
-            accept="image"
-            multiple={true}
-            onFiles={handleImageUpload}
-            progress={uploadProgress}
-          />
+          {/* Gallery Images */}
+          <div className="bg-[#0D2012]/80 border border-[#C5A046]/20 rounded-2xl p-5 space-y-4">
+            <div>
+              <h3 className="text-sm uppercase tracking-wider text-[#C5A046] font-medium">
+                Gallery Photos (Up to 5 images + 1 video = 6 total)
+              </h3>
+              <p className="text-xs text-gray-400 mt-1">
+                First photo appears in Slot #1. When a video is set, it takes Slot #2 and remaining photos fill Slots #3–#6.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {config.gallery.map((url, idx) => (
+                <div key={`${url}-${idx}`} className="relative group aspect-square rounded-xl overflow-hidden border border-[#C5A046]/30 bg-black/40">
+                  <img src={url} alt={`Hamper ${idx + 1}`} className="w-full h-full object-cover" />
+                  {idx === 0 && (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#C5A046] text-[#071309] text-[10px] font-bold">
+                      Primary
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryImage(idx)}
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-red-900/90 text-white hover:bg-red-700 cursor-pointer"
+                    title="Remove image"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-2">
+              <input
+                className={inputClass + ' flex-1'}
+                value={newImageUrl}
+                placeholder="Paste image URL (e.g. /images/cardanova-gift-hamper-4spices.jpg)"
+                onChange={(e) => setNewImageUrl(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={addGalleryUrl}
+                className="px-4 py-2 rounded-xl border border-[#C5A046]/40 bg-[#C5A046]/15 text-[#C5A046] hover:bg-[#C5A046]/25 text-xs font-semibold cursor-pointer shrink-0"
+              >
+                + Add URL
+              </button>
+            </div>
+
+            <FileUpload
+              label="Or Upload Multiple Hamper Photos at Once"
+              accept="image"
+              multiple={true}
+              onFiles={handleImageUpload}
+              progress={uploadProgress}
+            />
+          </div>
         </div>
       )}
 
