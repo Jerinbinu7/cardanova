@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { X, FileText, Image as ImageIcon, CheckCircle, AlertCircle } from 'lucide-react';
+import { X, FileText, Image as ImageIcon, Video, CheckCircle, AlertCircle } from 'lucide-react';
 import ImageCropperModal from './ImageCropperModal';
 
 interface FileUploadProps {
@@ -147,14 +147,21 @@ export default function FileUpload({
         <div className="flex flex-col items-center gap-2">
           {accept === 'pdf'
             ? <FileText className="w-8 h-8 text-[#C5A046]/60" />
+            : accept === 'video'
+            ? <Video className="w-8 h-8 text-[#C5A046]/60" />
             : <ImageIcon className="w-8 h-8 text-[#C5A046]/60" />
           }
           <p className="text-xs text-gray-400">
             <span className="text-[#C5A046]">Click to upload</span> or drag & drop
           </p>
           <p className="text-[11px] text-gray-500">
-            {accept === 'image' ? 'JPG, PNG, WebP' : accept === 'pdf' ? 'PDF only' : 'JPG, PNG, WebP, PDF'}
-            {' · Max 10MB'}
+            {accept === 'image'
+              ? 'JPG, PNG, WebP · Max 10MB'
+              : accept === 'video'
+              ? 'MP4, WebM, MOV · Max 50MB'
+              : accept === 'pdf'
+              ? 'PDF only · Max 10MB'
+              : 'JPG, PNG, WebP, PDF · Max 10MB'}
           </p>
         </div>
         <input

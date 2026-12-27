@@ -12,6 +12,9 @@ import {
   ToggleLeft,
   ToggleRight,
   Video,
+  ChevronLeft,
+  ChevronRight,
+  Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -37,6 +40,7 @@ export default function GiftHamperManager() {
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [posterUploadProgress, setPosterUploadProgress] = useState(0);
   const [newImageUrl, setNewImageUrl] = useState('');
 
   useEffect(() => {
@@ -179,6 +183,49 @@ export default function GiftHamperManager() {
       toast.error(`Video upload failed: ${message}`);
       setVideoUploadProgress(0);
     }
+  };
+
+  const handleVideoPosterUpload = async (files: File[]) => {
+    if (!files || files.length === 0) return;
+    setPosterUploadProgress(15);
+    try {
+      const url = await uploadFile('products', 'gift-hampers', files[0], (pct) => {
+        setPosterUploadProgress(Math.max(15, Math.min(99, Math.round(pct))));
+      });
+      setConfig((prev) => ({ ...prev, videoPosterUrl: url }));
+      setPosterUploadProgress(100);
+      toast.success('Video poster uploaded! Click Save Changes to publish.');
+      setTimeout(() => setPosterUploadProgress(0), 1000);
+    } catch {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setConfig((prev) => ({ ...prev, videoPosterUrl: reader.result as string }));
+        setPosterUploadProgress(100);
+        toast.success('Video poster loaded! Click Save Changes to publish.');
+        setTimeout(() => setPosterUploadProgress(0), 1000);
+      };
+      reader.onerror = () => {
+        toast.error('Failed to read poster image.');
+        setPosterUploadProgress(0);
+      };
+      reader.readAsDataURL(files[0]);
+    }
+  };
+
+  const moveGalleryImage = (idx: number, direction: -1 | 1) => {
+    const list = [...config.gallery];
+    const target = idx + direction;
+    if (target < 0 || target >= list.length) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    setConfig({ ...config, gallery: list });
+  };
+
+  const setGalleryImageAsPrimary = (idx: number) => {
+    if (idx === 0) return;
+    const list = [...config.gallery];
+    const [selected] = list.splice(idx, 1);
+    setConfig({ ...config, gallery: [selected, ...list] });
+    toast.success('Updated primary hamper photo!');
   };
 
   const addGalleryUrl = () => {
@@ -527,13 +574,24 @@ export default function GiftHamperManager() {
               </div>
             </div>
 
-            <FileUpload
-              label="Or Upload Hamper Video File"
-              accept="video"
-              multiple={false}
-              onFiles={handleVideoUpload}
-              progress={videoUploadProgress}
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FileUpload
+                label="Or Upload Hamper Video File"
+                accept="video"
+                multiple={false}
+                onFiles={handleVideoUpload}
+                progress={videoUploadProgress}
+              />
+              <FileUpload
+                label="Or Upload Video Poster Thumbnail"
+                accept="image"
+                multiple={false}
+                currentUrl={config.videoPosterUrl || null}
+                onFiles={handleVideoPosterUpload}
+                onRemove={() => setConfig({ ...config, videoPosterUrl: '' })}
+                progress={posterUploadProgress}
+              />
+            </div>
           </div>
 
           {/* Gallery Images */}
@@ -548,24 +606,65 @@ export default function GiftHamperManager() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              {config.gallery.map((url, idx) => (
-                <div key={`${url}-${idx}`} className="relative group aspect-square rounded-xl overflow-hidden border border-[#C5A046]/30 bg-black/40">
-                  <img src={url} alt={`Hamper ${idx + 1}`} className="w-full h-full object-cover" />
-                  {idx === 0 && (
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#C5A046] text-[#071309] text-[10px] font-bold">
-                      Primary
+              {config.gallery.map((url, idx) => {
+                const slotNumber = config.videoUrl?.trim()
+                  ? (idx === 0 ? 1 : idx + 2)
+                  : idx + 1;
+                return (
+                  <div key={`${url}-${idx}`} className="relative group aspect-square rounded-xl overflow-hidden border border-[#C5A046]/30 bg-black/40">
+                    <img src={url} alt={`Hamper ${idx + 1}`} className="w-full h-full object-cover" />
+                    <span
+                      className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                        idx === 0
+                          ? 'bg-[#C5A046] text-[#071309]'
+                          : 'bg-black/75 text-white'
+                      }`}
+                    >
+                      {idx === 0 ? `#1 · Primary` : `#${slotNumber}`}
                     </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => removeGalleryImage(idx)}
-                    className="absolute top-2 right-2 p-1.5 rounded-full bg-red-900/90 text-white hover:bg-red-700 cursor-pointer"
-                    title="Remove image"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryImage(idx)}
+                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-900/90 text-white hover:bg-red-700 cursor-pointer"
+                      title="Remove image"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+
+                    {/* Reorder & Make Primary Bar */}
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/80 px-1.5 py-1">
+                      <button
+                        type="button"
+                        onClick={() => moveGalleryImage(idx, -1)}
+                        disabled={idx === 0}
+                        className="p-0.5 rounded text-gray-200 hover:text-[#C5A046] disabled:opacity-30 cursor-pointer"
+                        title="Move left"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGalleryImageAsPrimary(idx)}
+                        disabled={idx === 0}
+                        className="flex items-center gap-0.5 text-[9px] font-semibold text-[#C5A046] hover:text-white disabled:opacity-40 cursor-pointer"
+                        title="Set as primary hamper photo"
+                      >
+                        <Star className="w-2.5 h-2.5" />
+                        Main
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveGalleryImage(idx, 1)}
+                        disabled={idx === config.gallery.length - 1}
+                        className="p-0.5 rounded text-gray-200 hover:text-[#C5A046] disabled:opacity-30 cursor-pointer"
+                        title="Move right"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2 pt-2">

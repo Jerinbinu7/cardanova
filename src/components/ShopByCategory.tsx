@@ -7,7 +7,6 @@ import {
   Clock,
   Globe2,
 } from 'lucide-react';
-import { domesticService, STORE_CONFIG_EVENT } from '../services/domesticService';
 import {
   shopCategoriesService,
   SHOP_CATEGORIES_EVENT,
@@ -44,18 +43,12 @@ export default function ShopByCategory({
   const [config, setConfig] = useState<ShopCategoriesConfig>(() =>
     shopCategoriesService.getConfig()
   );
-  const [storeConfig, setStoreConfig] = useState(() =>
-    domesticService.getStoreConfig()
-  );
 
   useEffect(() => {
     const handleCategoriesUpdate = () => setConfig(shopCategoriesService.getConfig());
-    const handleStoreUpdate = () => setStoreConfig(domesticService.getStoreConfig());
     window.addEventListener(SHOP_CATEGORIES_EVENT, handleCategoriesUpdate);
-    window.addEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
     return () => {
       window.removeEventListener(SHOP_CATEGORIES_EVENT, handleCategoriesUpdate);
-      window.removeEventListener(STORE_CONFIG_EVENT, handleStoreUpdate);
     };
   }, []);
 
