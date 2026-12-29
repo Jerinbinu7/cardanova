@@ -189,8 +189,7 @@ export default function CustomerAuthModal({
               {step === 'code' && (
                 <form onSubmit={handleVerifyCode} className="space-y-4">
                   <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-900 leading-relaxed">
-                    We sent a sign-in email to <strong>{email}</strong>. Click the{' '}
-                    <strong>Sign in</strong> link inside that email to log in automatically — or if you see a 6-digit code, enter it below.
+                    We sent a verification code to <strong>{email}</strong>. Enter the code below to sign in.
                   </div>
 
                   <div>
@@ -198,7 +197,7 @@ export default function CustomerAuthModal({
                       htmlFor="customer-auth-otp"
                       className="block text-[11px] font-semibold uppercase tracking-wider text-[#8B712A] mb-1.5"
                     >
-                      6-Digit Code (If Shown in Email)
+                      Verification Code
                     </label>
                     <input
                       id="customer-auth-otp"
@@ -209,8 +208,8 @@ export default function CustomerAuthModal({
                       maxLength={8}
                       value={code}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="••••••"
-                      className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-center text-2xl font-semibold tracking-[0.4em] text-[#112D15] placeholder:text-stone-300 focus:outline-none focus:border-[#112D15] focus:ring-2 focus:ring-[#C5A046]/25 transition-all"
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-center text-2xl font-semibold tracking-[0.28em] text-[#112D15] placeholder:text-stone-300 focus:outline-none focus:border-[#112D15] focus:ring-2 focus:ring-[#C5A046]/25 transition-all"
                     />
                   </div>
 

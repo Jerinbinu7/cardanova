@@ -59,7 +59,7 @@ export const customerAuthService = {
     const cleanEmail = email.trim().toLowerCase();
     const cleanToken = token.trim().replace(/\D/g, '');
     if (cleanToken.length < 6) {
-      return { success: false, error: 'Please enter the 6-digit verification code.' };
+      return { success: false, error: 'Please enter the verification code from your email.' };
     }
 
     const { error } = await supabase.auth.verifyOtp({
