@@ -49,13 +49,20 @@ import { domesticService } from './services/domesticService';
 import { giftHamperService } from './services/giftHamperService';
 import { shopCategoriesService } from './services/shopCategoriesService';
 
-// Secondary views — lazy loaded for fast initial mobile page load & minimal bundle
-const AboutPage         = lazy(() => import('./components/AboutPage'));
-const OriginPage        = lazy(() => import('./components/OriginPage'));
-const ProductsPage      = lazy(() => import('./components/ProductsPage'));
-const DomesticStore     = lazy(() => import('./components/DomesticStore'));
-const GiftHamperPage    = lazy(() => import('./components/GiftHamperPage'));
-const ProductDetailPage = lazy(() => import('./components/ProductDetailPage'));
+// Secondary view loaders — lazy loaded for fast initial paint, then prefetched when idle
+const loadAboutPage         = () => import('./components/AboutPage');
+const loadOriginPage        = () => import('./components/OriginPage');
+const loadProductsPage      = () => import('./components/ProductsPage');
+const loadDomesticStore     = () => import('./components/DomesticStore');
+const loadGiftHamperPage    = () => import('./components/GiftHamperPage');
+const loadProductDetailPage = () => import('./components/ProductDetailPage');
+
+const AboutPage         = lazy(loadAboutPage);
+const OriginPage        = lazy(loadOriginPage);
+const ProductsPage      = lazy(loadProductsPage);
+const DomesticStore     = lazy(loadDomesticStore);
+const GiftHamperPage    = lazy(loadGiftHamperPage);
+const ProductDetailPage = lazy(loadProductDetailPage);
 
 // Admin Routes — lazy-loaded so public visitors never download admin JS
 const AdminPortal         = lazy(() => import('./admin/AdminPortal'));
@@ -184,7 +191,13 @@ function PageLoader() {
 }
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('cardanova_intro_shown');
+    } catch {
+      return false;
+    }
+  });
   const [activeTab, setActiveTab] = useState<'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting' | 'product' | 'admin'>('home');
   const [selectedProductDetail, setSelectedProductDetail] = useState<ProductDetailData | null>(null);
   const [previousTab, setPreviousTab] = useState<'home' | 'packets'>('home');
@@ -245,12 +258,43 @@ export default function App() {
   }, [navigate]);
 
   useEffect(() => {
+    if (!loading) return;
     const timer = setTimeout(() => {
+      try {
+        sessionStorage.setItem('cardanova_intro_shown', '1');
+      } catch {
+        // ignore storage errors
+      }
       setLoading(false);
       window.scrollTo(0, 0);
-    }, reducedMotion ? 200 : 1200);
+    }, reducedMotion ? 150 : 650);
     return () => clearTimeout(timer);
-  }, [reducedMotion]);
+  }, [loading, reducedMotion]);
+
+  // Prefetch public page chunks once browser is idle so tab switches feel instant
+  useEffect(() => {
+    const prefetchPublicPages = () => {
+      void loadDomesticStore();
+      void loadGiftHamperPage();
+      void loadProductDetailPage();
+      void loadProductsPage();
+      void loadOriginPage();
+      void loadAboutPage();
+    };
+
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(prefetchPublicPages, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+
+    const fallbackId = window.setTimeout(prefetchPublicPages, 1200);
+    return () => window.clearTimeout(fallbackId);
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
