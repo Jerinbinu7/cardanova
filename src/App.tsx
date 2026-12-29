@@ -49,20 +49,13 @@ import { domesticService } from './services/domesticService';
 import { giftHamperService } from './services/giftHamperService';
 import { shopCategoriesService } from './services/shopCategoriesService';
 
-// Secondary view loaders — lazy loaded for fast initial paint, then prefetched when idle
-const loadAboutPage         = () => import('./components/AboutPage');
-const loadOriginPage        = () => import('./components/OriginPage');
-const loadProductsPage      = () => import('./components/ProductsPage');
-const loadDomesticStore     = () => import('./components/DomesticStore');
-const loadGiftHamperPage    = () => import('./components/GiftHamperPage');
-const loadProductDetailPage = () => import('./components/ProductDetailPage');
-
-const AboutPage         = lazy(loadAboutPage);
-const OriginPage        = lazy(loadOriginPage);
-const ProductsPage      = lazy(loadProductsPage);
-const DomesticStore     = lazy(loadDomesticStore);
-const GiftHamperPage    = lazy(loadGiftHamperPage);
-const ProductDetailPage = lazy(loadProductDetailPage);
+// Public views — statically imported (~32 KB gzip total) so tab switches are instant with zero spinner
+import AboutPage         from './components/AboutPage';
+import OriginPage        from './components/OriginPage';
+import ProductsPage      from './components/ProductsPage';
+import DomesticStore     from './components/DomesticStore';
+import GiftHamperPage    from './components/GiftHamperPage';
+import ProductDetailPage from './components/ProductDetailPage';
 
 // Admin Routes — lazy-loaded so public visitors never download admin JS
 const AdminPortal         = lazy(() => import('./admin/AdminPortal'));
@@ -271,31 +264,6 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [loading, reducedMotion]);
 
-  // Prefetch public page chunks once browser is idle so tab switches feel instant
-  useEffect(() => {
-    const prefetchPublicPages = () => {
-      void loadDomesticStore();
-      void loadGiftHamperPage();
-      void loadProductDetailPage();
-      void loadProductsPage();
-      void loadOriginPage();
-      void loadAboutPage();
-    };
-
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    if (typeof w.requestIdleCallback === 'function') {
-      const idleId = w.requestIdleCallback(prefetchPublicPages, { timeout: 2500 });
-      return () => w.cancelIdleCallback?.(idleId);
-    }
-
-    const fallbackId = window.setTimeout(prefetchPublicPages, 1200);
-    return () => window.clearTimeout(fallbackId);
-  }, []);
-
   useEffect(() => {
     window.scrollTo(0, 0);
     triggerGoogleTranslateSync(350);
@@ -480,7 +448,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.15 }}
             >
               <HeroSlideshow
                 onOpenQuoteModal={handleOpenQuoteModal}
@@ -535,7 +503,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <GiftHamperPage
                   onAddToCart={handleAddToCart}
@@ -552,7 +520,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <AboutPage
                   onOpenQuoteModal={handleOpenQuoteModal}
@@ -567,7 +535,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <ProductsPage
                   onOpenQuoteModal={handleOpenQuoteModal}
@@ -581,7 +549,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <DomesticStore
                   onSwitchToExport={handleNavigateToProducts}
@@ -619,7 +587,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <OriginPage onOpenQuoteModal={handleOpenQuoteModal} />
               </motion.div>
