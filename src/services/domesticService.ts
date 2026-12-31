@@ -54,7 +54,7 @@ export const NATURES_FINEST_PACKAGING_OPTIONS: PackagingOption[] = [
     weight: '50g',
     weightKg: 0.05,
     packagingType: 'Bottle',
-    title: '50 g – Bottle',
+    title: 'Glass Bottle',
     subtitle: 'Airtight Glass Spice Jar',
     description: 'Artisanal glass jar with airtight brushed brass gold cap. Keeps delicate volatile oils fresh on your dining table.',
     badge: 'Artisanal Jar',
@@ -164,7 +164,7 @@ export const NATURES_FINEST_PRODUCT: RetailPacketProduct = {
   featured: true,
   inStock: true,
   variants: [
-    { weight: '50g', packagingType: 'Bottle', label: '50 g – Bottle', priceInr: 299, originalPriceInr: 450, inStock: true },
+    { weight: '50g', packagingType: 'Bottle', label: 'Glass Bottle', priceInr: 299, originalPriceInr: 450, inStock: true },
     { weight: '100g', packagingType: 'Square Box', label: '100 g – Square Box', priceInr: 549, originalPriceInr: 799, inStock: true },
     { weight: '250g', packagingType: 'Premium Packaging Pouch', label: '250 g – Premium Packaging Pouch', priceInr: 1299, originalPriceInr: 1799, inStock: true },
     { weight: '500g', packagingType: 'Premium Packaging Pouch', label: '500 g – Premium Packaging Pouch', priceInr: 2449, originalPriceInr: 3299, inStock: true },
@@ -184,7 +184,7 @@ export const NATURES_FINEST_PRODUCT: RetailPacketProduct = {
 export const DEFAULT_RETAIL_PRODUCTS: RetailPacketProduct[] = [
   {
     id: 'pack-50g-bottle',
-    name: '50 Grams – Bottle',
+    name: 'Glass Bottle',
     gradeBadge: '50g Net Weight',
     packagingBadge: 'Glass Bottle',
     podDiameter: '50 Grams',

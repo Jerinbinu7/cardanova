@@ -177,7 +177,7 @@ export default function ShopCategoriesManager() {
               >
                 <option value="live">Badge: Live (Green)</option>
                 <option value="gold">Badge: Gold</option>
-                <option value="soon">Badge: Coming Soon</option>
+                <option value="soon">Badge: Promo / Highlight</option>
                 <option value="b2b">Badge: B2B (Light)</option>
               </select>
             </div>
@@ -239,12 +239,55 @@ export default function ShopCategoriesManager() {
             </div>
 
             <div>
-              <label className={labelClass}>Image URL</label>
+              <label className={labelClass}>Image / Poster URL</label>
               <input
                 className={inputClass}
                 value={card.image}
                 onChange={(e) => updateCard(idx, { image: e.target.value })}
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={labelClass}>Media Type</label>
+                <select
+                  className={inputClass}
+                  value={card.mediaType || 'image'}
+                  onChange={(e) =>
+                    updateCard(idx, { mediaType: e.target.value as 'image' | 'video' })
+                  }
+                >
+                  <option value="image">Photo / Banner Image</option>
+                  <option value="video">Promotional Video (MP4/WebM)</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClass}>Offer Tag (Optional)</label>
+                <input
+                  className={inputClass}
+                  placeholder="e.g. Flat 15% Off"
+                  value={card.offerText || ''}
+                  onChange={(e) => updateCard(idx, { offerText: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Promo Video URL (Optional)</label>
+                <input
+                  className={inputClass}
+                  placeholder="https://.../promo.mp4"
+                  value={card.videoUrl || ''}
+                  onChange={(e) => updateCard(idx, { videoUrl: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Promo Link URL (Optional)</label>
+                <input
+                  className={inputClass}
+                  placeholder="https://... (overrides target page)"
+                  value={card.promoLinkUrl || ''}
+                  onChange={(e) => updateCard(idx, { promoLinkUrl: e.target.value })}
+                />
+              </div>
             </div>
 
             <FileUpload

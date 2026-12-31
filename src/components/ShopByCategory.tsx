@@ -52,10 +52,14 @@ export default function ShopByCategory({
     };
   }, []);
 
-  const handleCardClick = (target: ShopCategoryCard['target']) => {
-    if (target === 'packets') {
+  const handleCardClick = (cat: ShopCategoryCard) => {
+    if (cat.promoLinkUrl && cat.promoLinkUrl.trim()) {
+      window.open(cat.promoLinkUrl.trim(), '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (cat.target === 'packets') {
       onNavigateToPackets();
-    } else if (target === 'gifting' || target === 'whole-spices') {
+    } else if (cat.target === 'gifting' || cat.target === 'whole-spices') {
       onNavigateToGifting();
     } else {
       onNavigateToProducts();
@@ -86,7 +90,10 @@ export default function ShopByCategory({
 
           <button
             type="button"
-            onClick={() => handleCardClick('packets')}
+            onClick={() => {
+              onNavigateToPackets();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#112D15] hover:text-[#8B712A] border-b border-[#C5A046]/60 hover:border-[#8B712A] pb-0.5 transition-colors cursor-pointer shrink-0"
           >
             <span>{config.ctaLinkLabel}</span>
@@ -100,21 +107,33 @@ export default function ShopByCategory({
             <motion.button
               key={cat.id}
               type="button"
-              onClick={() => handleCardClick(cat.target)}
+              onClick={() => handleCardClick(cat)}
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.4, delay: idx * 0.06 }}
               className="group text-left bg-white rounded-2xl border border-stone-200/90 hover:border-[#C5A046] shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C5A046]"
             >
-              {/* Image Container */}
+              {/* Image / Video Container */}
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F3EFE8] shrink-0">
-                <img
-                  src={cat.image}
-                  alt={cat.imageAlt}
-                  className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
-                  loading="eager"
-                />
+                {cat.mediaType === 'video' && cat.videoUrl?.trim() ? (
+                  <video
+                    src={cat.videoUrl.trim()}
+                    poster={cat.image || undefined}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="h-full w-full object-cover object-center"
+                  />
+                ) : (
+                  <img
+                    src={cat.image}
+                    alt={cat.imageAlt}
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                    loading="eager"
+                  />
+                )}
                 <div
                   className="absolute inset-0 bg-gradient-to-t from-[#071309]/45 via-transparent to-transparent pointer-events-none"
                   aria-hidden="true"
@@ -125,6 +144,11 @@ export default function ShopByCategory({
                   {cat.badgeTone === 'soon' && <Clock className="w-2.5 h-2.5" />}
                   {cat.badge}
                 </span>
+                {cat.offerText?.trim() && (
+                  <span className="absolute bottom-2.5 right-2.5 rounded-full bg-[#112D15]/90 text-[#E2BF63] border border-[#C5A046]/50 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide shadow-sm">
+                    {cat.offerText.trim()}
+                  </span>
+                )}
               </div>
 
               {/* Card Content */}

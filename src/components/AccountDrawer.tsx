@@ -71,6 +71,9 @@ export default function AccountDrawer({
   const [tab, setTab] = useState<'orders' | 'address'>('orders');
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressSaved, setAddressSaved] = useState(false);
 
@@ -127,6 +130,25 @@ export default function AccountDrawer({
     await customerAuthService.signOut();
     onSignedOut?.();
     onClose();
+  };
+
+  const handleCancelOrder = async (orderId: string, createdAt: string) => {
+    if (!user?.email) return;
+    setCancellingId(orderId);
+    setCancelError(null);
+    try {
+      const res = await customerAuthService.cancelOrder(orderId, user.email, createdAt);
+      if (res.success) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, order_status: 'cancelled' } : o))
+        );
+        setConfirmCancelId(null);
+      } else {
+        setCancelError(res.error || 'Could not cancel this order. Please contact support.');
+      }
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   if (!user) return null;
@@ -277,6 +299,64 @@ export default function AccountDrawer({
                               Tracking #: <span className="font-mono font-semibold">{order.courier_tracking_number}</span>
                             </p>
                           )}
+
+                          {(order.order_status === 'received' || order.order_status === 'confirmed') && (() => {
+                            const elapsedMs = Date.now() - new Date(order.created_at).getTime();
+                            const withinTenHours = elapsedMs <= 10 * 60 * 60 * 1000;
+                            if (!withinTenHours) {
+                              return (
+                                <p className="text-[11px] text-stone-400 pt-2 border-t border-stone-100">
+                                  Cancellation window (10 hrs) has expired for this order.
+                                </p>
+                              );
+                            }
+                            return (
+                              <div className="pt-2 border-t border-stone-100">
+                                {confirmCancelId === order.id ? (
+                                  <div className="flex flex-col gap-2 bg-red-50 border border-red-200 rounded-xl p-2.5">
+                                    <p className="text-[11px] text-red-800 font-medium">
+                                      Are you sure you want to cancel order {order.order_number}?
+                                    </p>
+                                    {cancelError && (
+                                      <p className="text-[11px] text-red-600">{cancelError}</p>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        disabled={cancellingId === order.id}
+                                        onClick={() => handleCancelOrder(order.id, order.created_at)}
+                                        className="flex-1 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-60"
+                                      >
+                                        {cancellingId === order.id ? 'Cancelling…' : 'Confirm Cancel'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={cancellingId === order.id}
+                                        onClick={() => {
+                                          setConfirmCancelId(null);
+                                          setCancelError(null);
+                                        }}
+                                        className="flex-1 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 text-[11px] font-semibold hover:bg-stone-50 cursor-pointer"
+                                      >
+                                        Keep Order
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCancelError(null);
+                                      setConfirmCancelId(order.id);
+                                    }}
+                                    className="w-full py-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 text-[11px] font-semibold transition-colors cursor-pointer"
+                                  >
+                                    Cancel Order (Within 10 hrs)
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })

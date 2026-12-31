@@ -8,9 +8,6 @@ import {
   Plus,
   Minus,
   ChevronDown,
-  Clock,
-  ShoppingBag,
-  MapPin,
   Play,
 } from 'lucide-react';
 import {
@@ -32,10 +29,6 @@ interface GiftHamperSectionProps {
   standalone?: boolean;
 }
 
-function formatShortDate(date: Date): string {
-  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
-
 export default function GiftHamperSection({
   onAddToCart,
   onBuyNow,
@@ -51,7 +44,7 @@ export default function GiftHamperSection({
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedSizeId, setSelectedSizeId] = useState<string>(() => {
     const initial = giftHamperService.getConfig();
-    return initial.sizes[1]?.id || initial.sizes[0]?.id || 'hamper-400g';
+    return initial.sizes[0]?.id || 'hamper-200g';
   });
   const [quantity, setQuantity] = useState<number>(1);
   const [isCustomQty, setIsCustomQty] = useState<boolean>(false);
@@ -79,7 +72,6 @@ export default function GiftHamperSection({
 
   const selectedSize: GiftHamperSizeOption =
     config.sizes.find((s) => s.id === selectedSizeId) ||
-    config.sizes[1] ||
     config.sizes[0];
   const setSelectedSize = (opt: GiftHamperSizeOption) => setSelectedSizeId(opt.id);
 
@@ -92,16 +84,6 @@ export default function GiftHamperSection({
   const orderTotal = discountedUnitPrice * safeQty;
   const mrpTotal = selectedSize.originalPriceInr * safeQty;
   const totalSavings = mrpTotal - orderTotal;
-
-  const now = new Date();
-  const addDays = (n: number) => {
-    const d = new Date(now);
-    d.setDate(d.getDate() + n);
-    return d;
-  };
-  const orderedDate = formatShortDate(now);
-  const dispatchRange = `${formatShortDate(now)} – ${formatShortDate(addDays(1))}`;
-  const deliveryRange = `${formatShortDate(addDays(storeConfig.deliveryMinDays || 3))} – ${formatShortDate(addDays(storeConfig.deliveryMaxDays || 5))}`;
 
   const handleSelectPresetTier = (pieces: number) => {
     setIsCustomQty(false);
@@ -328,9 +310,9 @@ export default function GiftHamperSection({
             {/* Inline Box Size Selector */}
             <div className="space-y-2.5">
               <div className="text-xs font-semibold text-[#1D1D1F]">
-                Box Size{' '}
-                <span className="text-stone-400 font-normal">
-                  · {selectedSize.weight}
+                Package Weight{' '}
+                <span className="text-stone-500 font-normal">
+                  · Total {selectedSize.totalWeightGrams} g ({selectedSize.weightPerSpiceGrams} g × {config.spices.length} items)
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -347,7 +329,7 @@ export default function GiftHamperSection({
                           : 'bg-white text-stone-700 border-stone-300 hover:border-[#112D15]'
                       }`}
                     >
-                      {sizeOpt.totalWeightGrams}g · ₹
+                      {sizeOpt.totalWeightGrams} g total · {sizeOpt.weightPerSpiceGrams} g each · ₹
                       {sizeOpt.priceInr.toLocaleString('en-IN')}
                     </button>
                   );
@@ -598,45 +580,21 @@ export default function GiftHamperSection({
                   <p className="text-[11px] text-stone-400">Printed on request</p>
                 </div>
               </div>
-
-              <div className="rounded-2xl bg-[#F5F5F7] p-4 space-y-3">
-                <div className="flex items-center gap-2 text-xs text-stone-600">
-                  <Clock className="w-3.5 h-3.5 text-[#112D15] shrink-0" />
-                  <span>
-                    Estimated delivery{' '}
-                    <strong className="text-[#1D1D1F]">{deliveryRange}</strong> across India
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <div className="flex flex-col items-start gap-1">
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#112D15]" />
-                    <span className="font-semibold text-[#1D1D1F]">Ordered</span>
-                    <span className="text-stone-500">{orderedDate}</span>
-                  </div>
-                  <div className="flex-1 h-[1.5px] bg-stone-300 -mt-5" />
-                  <div className="flex flex-col items-center gap-1">
-                    <Truck className="w-3.5 h-3.5 text-[#112D15]" />
-                    <span className="font-semibold text-[#1D1D1F]">Packed</span>
-                    <span className="text-stone-500">{dispatchRange}</span>
-                  </div>
-                  <div className="flex-1 h-[1.5px] bg-stone-300 -mt-5" />
-                  <div className="flex flex-col items-end gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#112D15]" />
-                    <span className="font-semibold text-[#1D1D1F]">Delivered</span>
-                    <span className="text-stone-500">{deliveryRange}</span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
 
         {/* Clean Minimal "What's Inside" Row */}
         <div className="mt-20 pt-14 border-t border-stone-200/80">
-          <h3 className="font-sans text-xl sm:text-2xl font-semibold tracking-[-0.02em] mb-8">
-            <span className="text-[#112D15]">What&apos;s inside.</span>{' '}
-            <span className="text-stone-500 font-medium">Four Kerala originals.</span>
-          </h3>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-8">
+            <h3 className="font-sans text-xl sm:text-2xl font-semibold tracking-[-0.02em]">
+              <span className="text-[#112D15]">What&apos;s inside.</span>{' '}
+              <span className="text-stone-500 font-medium">Four Kerala originals.</span>
+            </h3>
+            <span className="text-xs font-semibold text-[#112D15] bg-[#F7F3EA] border border-[#C5A046]/35 px-3 py-1 rounded-full">
+              Total Package Weight: {selectedSize.totalWeightGrams} g ({selectedSize.weightPerSpiceGrams} g each)
+            </span>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {config.spices.map((spice) => (
@@ -644,17 +602,22 @@ export default function GiftHamperSection({
                 key={spice.id}
                 className="rounded-2xl bg-[#F5F5F7] p-5 space-y-2"
               >
-                <div className="flex items-center justify-between text-[11px] text-stone-500">
-                  <span>{spice.origin}</span>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500">
+                  <span className="truncate">{spice.origin}</span>
+                  <span className="shrink-0 font-semibold text-[#112D15] bg-white border border-stone-200 rounded-full px-2 py-0.5 text-[10px]">
+                    {selectedSize.weightPerSpiceGrams} g
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <h4 className="text-base font-semibold text-[#112D15]">
+                    {spice.name}
+                  </h4>
                   {spice.malayalamName && (
-                    <span className="font-serif text-stone-400">
+                    <span className="font-serif text-xs text-stone-400 shrink-0">
                       {spice.malayalamName}
                     </span>
                   )}
                 </div>
-                <h4 className="text-base font-semibold text-[#112D15]">
-                  {spice.name}
-                </h4>
                 <p className="text-xs text-stone-600 leading-relaxed">
                   {spice.notes}
                 </p>

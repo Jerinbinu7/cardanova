@@ -20,6 +20,10 @@ export interface ShopCategoryCard {
   image: string;
   imageAlt: string;
   target: CategoryTarget;
+  mediaType?: 'image' | 'video';
+  videoUrl?: string;
+  offerText?: string;
+  promoLinkUrl?: string;
 }
 
 export interface ShopCategoriesConfig {
@@ -72,17 +76,19 @@ export const DEFAULT_SHOP_CATEGORIES_CONFIG: ShopCategoriesConfig = {
     },
     {
       id: 'whole-spices',
-      title: 'Other Whole Spices',
-      serviceTag: 'Kali Mirch · Dalchini · Laung',
+      title: 'Promotional Showcase',
+      serviceTag: 'Offers · Ads · Spotlights',
       description:
-        'Single-origin Malabar black pepper, Ceylon cinnamon & whole cloves are launching soon as standalone packs. Available today inside our Gift Hampers.',
-      highlights: ['Individual Packs Soon', 'Inside Hampers'],
-      badge: 'Coming Soon',
-      badgeTone: 'soon',
-      ctaLabel: 'Preview in Hampers',
+        'Discover seasonal offers, featured Kerala spice releases, product advertisements, and exclusive festive bundles updated from the admin panel.',
+      highlights: ['Seasonal Offers', 'Photo & Video Ads'],
+      badge: 'Featured Offer',
+      badgeTone: 'gold',
+      ctaLabel: 'Explore Offer',
       image: '/images/pepper-hero-2.jpg',
-      imageAlt: 'Kerala Malabar bold black pepper and whole spices coming soon',
+      imageAlt: 'Cardanova promotional showcase featuring Kerala spices and offers',
       target: 'whole-spices',
+      mediaType: 'image',
+      offerText: 'Special Offer',
     },
     {
       id: 'bulk-export',

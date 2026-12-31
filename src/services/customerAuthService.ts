@@ -174,4 +174,42 @@ export const customerAuthService = {
     }
     return (data ?? []) as CustomerOrderSummary[];
   },
+
+  /**
+   * Cancels a customer's domestic order if it was placed within the last 10 hours
+   * and has not been dispatched yet.
+   */
+  async cancelOrder(
+    orderId: string,
+    email: string,
+    createdAt?: string
+  ): Promise<{ success: boolean; error?: string }> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!orderId || !cleanEmail) {
+      return { success: false, error: 'Missing order or account details.' };
+    }
+
+    if (createdAt) {
+      const elapsedMs = Date.now() - new Date(createdAt).getTime();
+      const tenHoursMs = 10 * 60 * 60 * 1000;
+      if (elapsedMs > tenHoursMs) {
+        return {
+          success: false,
+          error: 'Orders can only be cancelled within 10 hours of placing the order.',
+        };
+      }
+    }
+
+    const { error } = await supabase
+      .from('domestic_orders')
+      .update({ order_status: 'cancelled' })
+      .eq('id', orderId)
+      .ilike('customer_email', cleanEmail)
+      .in('order_status', ['received', 'confirmed']);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  },
 };

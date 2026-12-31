@@ -39,8 +39,24 @@ export default function GiftHamperPage({
       a: 'Yes! For orders exceeding 25 hampers, we offer bespoke corporate branding (including custom logos and color ribbons) alongside wholesale volume pricing. Simply click "Request Bulk Quote" to get an immediate quotation.',
     },
     {
-      q: 'What are the available package sizes?',
-      a: 'We offer three size options: the 200g Classic Box (50g per spice), the 400g Signature Hamper (100g per spice — our bestseller as pictured), and the 800g Grand Imperial Reserve Box (200g per spice).',
+      q: 'What is the standard packaging size?',
+      a: 'Our standard packaging size is 250 g, sealed in an airtight aroma-lock pack to preserve freshness, vibrant green color, and essential oils from our Idukki estates.',
+    },
+    {
+      q: 'Where can I buy authentic Idukki green cardamom online in India?',
+      a: 'You can order single-origin, estate-direct green cardamom directly from Cardanova Spices. Every pack is sourced from the cardamom hills of Idukki, Kerala, flue-cured at source, and shipped pan-India with airtight freshness protection.',
+    },
+    {
+      q: 'What makes Kerala GI-tagged Alleppey Green Cardamom better than regular elaichi?',
+      a: 'Alleppey Green Cardamom from Idukki is prized globally for its deep green hue, plump bold pods, and high concentration of natural essential oils (1,8-cineole and alpha-terpinyl acetate), delivering a richer sweet-floral aroma in chai, biryanis, and desserts.',
+    },
+    {
+      q: 'Are Cardanova spices natural and free from artificial colors or preservatives?',
+      a: 'Yes. All Cardanova whole spices are 100% pure, sun-dried or flue-cured at source, with zero artificial dyes, fillers, or chemical preservatives.',
+    },
+    {
+      q: 'Can I cancel my order after placing it?',
+      a: 'Yes, you can cancel any order directly from your My Account drawer before it is dispatched. Once dispatched, please contact our support team for assistance.',
     },
   ];
 
