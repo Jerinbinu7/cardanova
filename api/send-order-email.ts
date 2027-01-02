@@ -139,7 +139,7 @@ export default async function handler(req: any, res: any) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Cardanova Orders <onboarding@resend.dev>',
+        from: 'Cardanova Orders <orders@cardanovaspices.com>',
         to: [adminEmail],
         subject: adminSubject,
         html: adminHtml,
@@ -228,7 +228,7 @@ export default async function handler(req: any, res: any) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: 'Cardanova Spices <onboarding@resend.dev>',
+          from: 'Cardanova Spices <orders@cardanovaspices.com>',
           to: [customerEmail],
           subject: `🌿 Your Cardanova Spice Order #${orderNumber} is Confirmed!`,
           html: customerHtml,

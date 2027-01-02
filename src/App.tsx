@@ -49,13 +49,13 @@ import { domesticService } from './services/domesticService';
 import { giftHamperService } from './services/giftHamperService';
 import { shopCategoriesService } from './services/shopCategoriesService';
 
-// Secondary views — lazy loaded for fast initial mobile page load & minimal bundle
-const AboutPage         = lazy(() => import('./components/AboutPage'));
-const OriginPage        = lazy(() => import('./components/OriginPage'));
-const ProductsPage      = lazy(() => import('./components/ProductsPage'));
-const DomesticStore     = lazy(() => import('./components/DomesticStore'));
-const GiftHamperPage    = lazy(() => import('./components/GiftHamperPage'));
-const ProductDetailPage = lazy(() => import('./components/ProductDetailPage'));
+// Public views — statically imported (~32 KB gzip total) so tab switches are instant with zero spinner
+import AboutPage         from './components/AboutPage';
+import OriginPage        from './components/OriginPage';
+import ProductsPage      from './components/ProductsPage';
+import DomesticStore     from './components/DomesticStore';
+import GiftHamperPage    from './components/GiftHamperPage';
+import ProductDetailPage from './components/ProductDetailPage';
 
 // Admin Routes — lazy-loaded so public visitors never download admin JS
 const AdminPortal         = lazy(() => import('./admin/AdminPortal'));
@@ -184,7 +184,13 @@ function PageLoader() {
 }
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('cardanova_intro_shown');
+    } catch {
+      return false;
+    }
+  });
   const [activeTab, setActiveTab] = useState<'home' | 'about' | 'products' | 'origin' | 'packets' | 'gifting' | 'product' | 'admin'>('home');
   const [selectedProductDetail, setSelectedProductDetail] = useState<ProductDetailData | null>(null);
   const [previousTab, setPreviousTab] = useState<'home' | 'packets'>('home');
@@ -245,12 +251,18 @@ export default function App() {
   }, [navigate]);
 
   useEffect(() => {
+    if (!loading) return;
     const timer = setTimeout(() => {
+      try {
+        sessionStorage.setItem('cardanova_intro_shown', '1');
+      } catch {
+        // ignore storage errors
+      }
       setLoading(false);
       window.scrollTo(0, 0);
-    }, reducedMotion ? 200 : 1200);
+    }, reducedMotion ? 150 : 650);
     return () => clearTimeout(timer);
-  }, [reducedMotion]);
+  }, [loading, reducedMotion]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -436,7 +448,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
+              transition={{ duration: 0.15 }}
             >
               <HeroSlideshow
                 onOpenQuoteModal={handleOpenQuoteModal}
@@ -491,7 +503,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <GiftHamperPage
                   onAddToCart={handleAddToCart}
@@ -508,7 +520,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <AboutPage
                   onOpenQuoteModal={handleOpenQuoteModal}
@@ -523,7 +535,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <ProductsPage
                   onOpenQuoteModal={handleOpenQuoteModal}
@@ -537,7 +549,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <DomesticStore
                   onSwitchToExport={handleNavigateToProducts}
@@ -575,7 +587,7 @@ export default function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: 0.15 }}
               >
                 <OriginPage onOpenQuoteModal={handleOpenQuoteModal} />
               </motion.div>
